@@ -4,6 +4,8 @@ const {
     buscarPartida,
 } = require('../utils/partidasActivas')
 const { cancelarExpiracion } = require('./servicesPartidas')
+const Resultado = require('../models/Resultado')
+const { guardarResultado } = require('./serviceResultados')
 
 const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
@@ -130,11 +132,12 @@ function iniciarTemporizador(codigo) {
 
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:juego`)
-        actualizarPartida(codigo, {
+       const finalizada = actualizarPartida(codigo, {
             tiempoRestante: 0,
             estado: 'finalizada',
             ganador: determinarGanadorPorTiempo(actual),
         })
+        registrarResultado(finalizada) // Guarda el resultado de la partida en la base de datos
     }, 1000) // La actualización se ejecuta cada segundo para simular el cronómetro del juego
 
     if (typeof temporizador.unref === 'function') {
@@ -172,6 +175,28 @@ function determinarGanadorPorTiempo(partida) {
 }
 
 /*
+ * Objetivo: Armar y guardar el resultado de una partida que terminó
+ * Entrada: Partida finalizada
+ * Salida: Instancia de Resultado
+ * Restricciones:
+ *      - Por ahora el largo sale de partida.longitudes; cuando esté el motor saldrá de las serpientes
+ *      - El guardado en la base de datos no detiene el juego
+ */
+function registrarResultado(partida) {
+    const jugadoresFinales = partida.jugadores.map((jugador) => ({
+        nickname: jugador.nickname,
+        color: jugador.color,
+        largo: Number(partida.longitudes?.[jugador.nickname]) || 0,
+        comida: 0,
+        veneno: 0,
+    }))
+    const resultado = new Resultado(partida, jugadoresFinales, partida.ganador)
+    actualizarPartida(partida.codigo, { resultado: { ...resultado } }) // Los jugadores reciben el resultado para la pantalla de estadísticas
+    guardarResultado(resultado)
+    return resultado
+}
+
+/*
  * Objetivo: Validar si un jugador gano por tiempo o por longitud.
  * Entrada: Codigo, nickname y longitud actual opcional.
  * Salida: Resultado con estado actual y ganador si existe.
@@ -202,6 +227,7 @@ function validarVictoria(codigo, datos = {}) {
                 ganador: nickname,
             })
             cancelarTemporizadores(codigo)
+            registrarResultado(finalizada) // Guarda el resultado de la partida en la base de datos
             return {
                 victoria: true,
                 ganador: nickname,
@@ -217,6 +243,7 @@ function validarVictoria(codigo, datos = {}) {
             ganador,
         })
         cancelarTemporizadores(codigo)
+        registrarResultado(finalizada) // Guarda el resultado de la partida en la base de datos
         return {
             victoria: ganador !== null,
             ganador,
