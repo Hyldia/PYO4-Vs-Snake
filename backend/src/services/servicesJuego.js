@@ -2,13 +2,16 @@ const config = require('../utils/configuracion')
 const {
     actualizarPartida,
     buscarPartida,
+    obtenerPartidas,
 } = require('../utils/partidasActivas')
 const { cancelarExpiracion } = require('./servicesPartidas')
+const {detenerElementos, iniciarElementos} = require('./servicesElementosJuego')
 
 const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
 const LONGITUD_OBJETIVO = config.longitudObjetivoPorDefecto
 const temporizadoresJuego = new Map()
+const ESTADOS_JUEGO_ACTIVO = new Set(['en_tablero', 'cuenta_regresiva', 'jugando',])
 
 /*
  * Objetivo: Representar un error ocurrido durante el control del juego.
@@ -119,6 +122,7 @@ function iniciarTemporizador(codigo) {
         if (!actual || actual.estado === 'finalizada') {
             clearInterval(temporizador)
             temporizadoresJuego.delete(`${codigo}:juego`)
+            detenerElementos(codigo)
             return
         }
 
@@ -130,6 +134,7 @@ function iniciarTemporizador(codigo) {
 
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:juego`)
+        detenerElementos(codigo)
         actualizarPartida(codigo, {
             tiempoRestante: 0,
             estado: 'finalizada',
@@ -246,6 +251,38 @@ function cancelarTemporizadores(codigo) {
             temporizadoresJuego.delete(clave)
         }
     })
+    detenerElementos(codigo)
+}
+
+function regresarPartidaAEspera(partida, nickname) {
+    cancelarTemporizadores(partida.codigo)
+    partida.quitarJugador(nickname)
+    const cambios = {
+        jugadores: partida.jugadores,
+        estado: 'esperando',
+        estadoJuego: null,
+        cuentaRegresiva: 0,
+        tiempoRestante: null,
+        ganador: null,
+        longitudes: {},
+        avisoSala: `${nickname} se desconectó. Esperando a otro jugador.`,
+    }
+    const partidaActualizada = actualizarPartida(partida.codigo, cambios)
+    if (!partidaActualizada) {
+        throw new Error(`No se pudo regresar a espera la partida ${partida.codigo}.`)
+    }
+}
+
+function desconexionJugadores(nickname) {
+    const partidas = obtenerPartidas()
+    for (const partida of partidas) {
+        const jugadorParticipaba = Boolean(partida.buscarJugador(nickname))
+        const juegoEstabaActivo = ESTADOS_JUEGO_ACTIVO.has(partida.estado)
+        if (!jugadorParticipaba || !juegoEstabaActivo) {
+            continue
+        }
+        regresarPartidaAEspera(partida, nickname)
+    }
 }
 
 /*
@@ -295,6 +332,7 @@ async function iniciarPartida(codigo, nickname) {
     cancelarExpiracion(partida.codigo) // Cancela la expiración de la partida al iniciar el juego
 
     const iniciando = await iniciarCuentaRegresiva(codigo) // Aquí arranca el motor del juego
+    iniciarElementos(codigo)
     if (iniciando.tipoJuego === 'tiempo') {
         iniciarTemporizador(codigo)
     }
@@ -305,5 +343,6 @@ module.exports = {
     ErrorJuego,
     entrarAlTablero,
     iniciarPartida,
+    desconexionJugadores,
     validarVictoria,
 }

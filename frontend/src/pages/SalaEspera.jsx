@@ -111,6 +111,10 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
             <section className="tarjeta tarjeta-sala">
                 <h1>Sala de espera</h1>
                 <h2 className="nombre-partida">{partida.nombrePartida}</h2>
+                
+                {partida.avisoSala && (
+                    <p role="status">{partida.avisoSala}</p>
+                )}
 
                 <div className="codigo-partida">
                     <span>Código de la partida</span>

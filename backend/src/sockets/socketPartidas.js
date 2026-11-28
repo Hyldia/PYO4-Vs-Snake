@@ -1,6 +1,6 @@
 const config = require('../utils/configuracion')
 const { autenticarNickname, desconectarNickname } = require('../services/servicesAutenticacion')
-const { ErrorJuego, entrarAlTablero, iniciarPartida } = require('../services/servicesJuego')
+const { ErrorJuego, entrarAlTablero, iniciarPartida, desconexionJugadores, } = require('../services/servicesJuego')
 const {
     ErrorPartida,
     listarPartidas,
@@ -151,6 +151,11 @@ function manejarConexion(socket) {
 
     // Al cerrar la pestaña: sale de las partidas en espera y se libera el nickname
     socket.on('disconnect', () => {
+        try{
+            desconexionJugadores(socket.data.nickname)
+        }catch (error){
+            console.error('No se pudo regresar la partida a espera tras la desconexión:', error)
+        }
         salirDeTodasLasPartidas(socket.data.nickname)
         desconectarNickname(socket.data.nickname)
     })
@@ -167,6 +172,10 @@ function configurarSockets(io) {
         // Se avisa solo a los jugadores de la sala de esa partida
         if (tipo === 'actualizada') {
             io.to(nombreSala(datos.codigo)).emit('partidaActualizada', datos)
+            // Si la partida tiene un estado de juego activo se manda el tablero actualizado con los jugadores
+            if (datos.estadoJuego){
+                io.to(nombreSala(datos.codigo)).emit('estadoJuego', {codigo: datos.codigo, ...datos.estadoJuego,})
+            }
         } else {
             io.to(nombreSala(datos)).emit('partidaEliminada', datos)
         }
