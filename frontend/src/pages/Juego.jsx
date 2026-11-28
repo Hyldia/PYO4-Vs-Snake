@@ -39,7 +39,7 @@ function textoEstado(partida) {
  *      - La tecla "u" solo arranca la cuenta cuando todos están en el tablero
  *      - Las flechas solo se envían mientras se está jugando
  */
-function Juego({ jugador, partida: partidaInicial, onVolver }) {
+function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
     const [partida, setPartida] = useState(partidaInicial)
     const [estadoJuego, setEstadoJuego] = useState(null)
     const [cancelada, setCancelada] = useState(false)
@@ -57,9 +57,14 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
          * Restricciones: Solo acepta cambios de esta partida
          */
         function manejarActualizacion(partidaActualizada) {
-            if (partidaActualizada.codigo === codigo) {
-                setPartida(partidaActualizada)
+            if (partidaActualizada.codigo !== codigo) {
+                return
             }
+            if (partidaActualizada.estado === 'esperando') {
+                onVolverSala(partidaActualizada)
+                return
+            }
+            setPartida(partidaActualizada)
         }
 
         /*
@@ -100,7 +105,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
             socket.off('estadoJuego', manejarEstadoJuego)
             salirSala(codigo)
         }
-    }, [partidaInicial.codigo])
+    }, [partidaInicial.codigo, onVolverSala])
     useEffect(() => {
         /*
          * Objetivo: Reaccionar a las teclas que presiona el jugador

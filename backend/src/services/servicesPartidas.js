@@ -331,7 +331,7 @@ function unirsePartida(codigo, nickname, color) {
     }
 
     partida.agregarJugador(new Jugador(nickname.trim(), color))
-    return actualizarEnMemoria(codigo, { jugadores: partida.jugadores })
+    return actualizarEnMemoria(codigo, { jugadores: partida.jugadores, avisoSala: null,})
 }
 
 /*

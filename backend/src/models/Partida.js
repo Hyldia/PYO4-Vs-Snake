@@ -17,6 +17,7 @@ class Partida {
         this.tematica = datos.tematica
         this.estado = 'esperando'
         this.estadoJuego = null
+        this.avisoSala = null
     }
 
     /*

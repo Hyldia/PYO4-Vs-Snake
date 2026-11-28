@@ -2,6 +2,7 @@ const config = require('../utils/configuracion')
 const {
     actualizarPartida,
     buscarPartida,
+    obtenerPartidas,
 } = require('../utils/partidasActivas')
 const { cancelarExpiracion } = require('./servicesPartidas')
 const {detenerElementos, iniciarElementos} = require('./servicesElementosJuego')
@@ -10,6 +11,7 @@ const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
 const LONGITUD_OBJETIVO = config.longitudObjetivoPorDefecto
 const temporizadoresJuego = new Map()
+const ESTADOS_JUEGO_ACTIVO = new Set(['en_tablero', 'cuenta_regresiva', 'jugando',])
 
 /*
  * Objetivo: Representar un error ocurrido durante el control del juego.
@@ -252,6 +254,37 @@ function cancelarTemporizadores(codigo) {
     detenerElementos(codigo)
 }
 
+function regresarPartidaAEspera(partida, nickname) {
+    cancelarTemporizadores(partida.codigo)
+    partida.quitarJugador(nickname)
+    const cambios = {
+        jugadores: partida.jugadores,
+        estado: 'esperando',
+        estadoJuego: null,
+        cuentaRegresiva: 0,
+        tiempoRestante: null,
+        ganador: null,
+        longitudes: {},
+        avisoSala: `${nickname} se desconectó. Esperando a otro jugador.`,
+    }
+    const partidaActualizada = actualizarPartida(partida.codigo, cambios)
+    if (!partidaActualizada) {
+        throw new Error(`No se pudo regresar a espera la partida ${partida.codigo}.`)
+    }
+}
+
+function desconexionJugadores(nickname) {
+    const partidas = obtenerPartidas()
+    for (const partida of partidas) {
+        const jugadorParticipaba = Boolean(partida.buscarJugador(nickname))
+        const juegoEstabaActivo = ESTADOS_JUEGO_ACTIVO.has(partida.estado)
+        if (!jugadorParticipaba || !juegoEstabaActivo) {
+            continue
+        }
+        regresarPartidaAEspera(partida, nickname)
+    }
+}
+
 /*
  * Objetivo: Pasar la partida al tablero cuando un jugador presiona "Entrar"
  * Entrada: Código de la partida y nickname del jugador que presionó el botón
@@ -310,5 +343,6 @@ module.exports = {
     ErrorJuego,
     entrarAlTablero,
     iniciarPartida,
+    desconexionJugadores,
     validarVictoria,
 }

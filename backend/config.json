@@ -11,5 +11,5 @@
     "segundosAparicionVeneno": 10,
     "segundosCambioVeneno": 8,
     "maximoVenenos": 3,
-    "colores": ["#e53935", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00"]
+    "colores": ["#ec4899", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00"]
 }

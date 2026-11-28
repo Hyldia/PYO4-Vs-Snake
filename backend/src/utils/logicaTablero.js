@@ -33,7 +33,7 @@ function crearEstado(jugadores, aleatorio = Math.random) {
         tablero: { ancho: lado, alto: lado },
         serpientes,
         comida: [],
-        veneno: [],
+        venenos: [],
     }
 }
 

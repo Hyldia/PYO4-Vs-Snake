@@ -1,6 +1,6 @@
 const config = require('../utils/configuracion')
 const { autenticarNickname, desconectarNickname } = require('../services/servicesAutenticacion')
-const { ErrorJuego, entrarAlTablero, iniciarPartida } = require('../services/servicesJuego')
+const { ErrorJuego, entrarAlTablero, iniciarPartida, desconexionJugadores, } = require('../services/servicesJuego')
 const {
     ErrorPartida,
     listarPartidas,
@@ -151,6 +151,11 @@ function manejarConexion(socket) {
 
     // Al cerrar la pestaña: sale de las partidas en espera y se libera el nickname
     socket.on('disconnect', () => {
+        try{
+            desconexionJugadores(socket.data.nickname)
+        }catch (error){
+            console.error('No se pudo regresar la partida a espera tras la desconexión:', error)
+        }
         salirDeTodasLasPartidas(socket.data.nickname)
         desconectarNickname(socket.data.nickname)
     })

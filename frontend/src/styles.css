@@ -404,14 +404,45 @@ body{
 }
 
 .celda.comida{
-    border-radius:50%;
-    background:#22C55E;
+    position: relative;
+    background: #0f172a;
+}
+
+.celda.comida::before {
+    content: "";
+    position: absolute;
+    width: 65%;
+    height: 66%;
+    left: 17.5%;
+    top: 26%;
+    border-radius: 40% 40% 50% 50%;
+    background: #ff0000;
+    box-shadow: 0 0 6px rgba(255, 0, 0, 0.9);
+}
+
+.celda.comida::after {
+    content: "";
+    position: absolute;
+    width: 25%;
+    height: 17%;
+    top: 13%;
+    right: 20%;
+    border-radius: 100% 0;
+    background: #b6ff00;
+    transform: rotate(-25deg);
 }
 
 .celda.veneno{
     border-radius:50%;
-    background:#A855F7;
-    box-shadow:inset 0 0 0 3px #0F172A;
+    background: radial-gradient(
+        circle at 35% 35%,
+        #edff80 0%,
+        #b6ff00 45%,
+        #4d7c0f 100%
+    );
+    box-shadow:
+    inset 0 0 0 2px #365314,
+        0 0 8px rgba(182, 255, 0, .8);
 }
 
 .aviso-tablero{
