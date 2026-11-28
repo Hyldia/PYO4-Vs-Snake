@@ -359,6 +359,30 @@ function salirDePartida(codigo, nickname) {
 }
 
 /*
+ * Objetivo: Aplicar la dirección que pidió un jugador a su serpiente
+ * Entrada: Código de la partida, nickname del jugador y dirección ('up', 'down', 'left', 'right')
+ * Salida: true si la serpiente aceptó la dirección; false si se ignoró
+ * Restricciones: La partida debe estar jugando, el jugador debe pertenecer a ella y
+ *                su serpiente debe existir en el estado del juego
+ */
+function cambiarDireccion(codigo, nickname, direccion) {
+    const partida = buscarPartida(codigo)
+    if (!partida) {
+        throw new ErrorJuego('No se encontró la partida.', 404)
+    }
+    if (partida.estado !== 'jugando') {
+        throw new ErrorJuego('La partida no está en juego.', 409)
+    }
+    if (!partida.buscarJugador(nickname)) {            // ← antes: jugadores.includes(nickname)
+        throw new ErrorJuego('No perteneces a esta partida.', 403)
+    }
+    const serpiente = partida.estadoJuego?.serpientes.find((s) => s.nickname === nickname)
+    if (!serpiente) {
+        throw new ErrorJuego('No se encontró tu serpiente.', 404)
+    }
+    return serpiente.cambiarDireccion(direccion)
+}
+/*
  * Objetivo: Sacar a un jugador de todas las partidas en espera donde esté
  * Entrada: Nickname del jugador
  * Salida: No retorna ningún valor
@@ -380,4 +404,5 @@ module.exports = {
     salirDePartida,
     salirDeTodasLasPartidas,
     unirsePartida,
+    cambiarDireccion,
 }
