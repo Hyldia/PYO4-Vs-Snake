@@ -95,11 +95,12 @@ function obtenerCeldaLibre(estado, aleatorio = Math.random){
  * Salida: Nuevo estado con el alimento agregado.
  * Restricciones: El alimento no se puede generar sobre serpientes, alimentos o venenos existentes
  */
-function agregarAlimento(estado, aleatorio = Math.random) {
+function agregarAlimento(estado, aleatorio = Math.random, color = null) {
     const celda = obtenerCeldaLibre(estado, aleatorio)
+    const alimento = color ? { ...celda, color } : celda
     return {
         ...estado, // Mantiene las propiedades ya existentes del juego
-        comida: [...estado.comida, celda], // Toma la comiuda que ya exite y le agrega una nueva
+        comida: [...estado.comida, alimento], // Toma la comiuda que ya exite y le agrega una nueva
     }
 }
 

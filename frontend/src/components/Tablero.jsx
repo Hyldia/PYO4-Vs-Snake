@@ -31,7 +31,7 @@ function Tablero({ tamano, serpientes = [], comida = [], venenos = [] }) {
                 <div
                     key={`${x},${y}`}
                     className={contenido ? `celda ${contenido.tipo}` : 'celda'}
-                    style={contenido?.color ? { backgroundColor: contenido.color } : undefined}
+                    style={contenido?.color ? contenido.tipo === 'comida' ? { '--color-alimento': contenido.color } : { backgroundColor: contenido.color } : undefined}
                 />,
             )
         }
