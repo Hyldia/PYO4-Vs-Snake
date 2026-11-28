@@ -4,6 +4,7 @@ const {
     buscarPartida,
 } = require('../utils/partidasActivas')
 const { cancelarExpiracion } = require('./servicesPartidas')
+const {detenerElementos, iniciarElementos} = require('./servicesElementosJuego')
 
 const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
@@ -119,6 +120,7 @@ function iniciarTemporizador(codigo) {
         if (!actual || actual.estado === 'finalizada') {
             clearInterval(temporizador)
             temporizadoresJuego.delete(`${codigo}:juego`)
+            detenerElementos(codigo)
             return
         }
 
@@ -130,6 +132,7 @@ function iniciarTemporizador(codigo) {
 
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:juego`)
+        detenerElementos(codigo)
         actualizarPartida(codigo, {
             tiempoRestante: 0,
             estado: 'finalizada',
@@ -246,6 +249,7 @@ function cancelarTemporizadores(codigo) {
             temporizadoresJuego.delete(clave)
         }
     })
+    detenerElementos(codigo)
 }
 
 /*
@@ -295,6 +299,7 @@ async function iniciarPartida(codigo, nickname) {
     cancelarExpiracion(partida.codigo) // Cancela la expiración de la partida al iniciar el juego
 
     const iniciando = await iniciarCuentaRegresiva(codigo) // Aquí arranca el motor del juego
+    iniciarElementos(codigo)
     if (iniciando.tipoJuego === 'tiempo') {
         iniciarTemporizador(codigo)
     }

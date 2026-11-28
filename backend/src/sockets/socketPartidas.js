@@ -167,6 +167,10 @@ function configurarSockets(io) {
         // Se avisa solo a los jugadores de la sala de esa partida
         if (tipo === 'actualizada') {
             io.to(nombreSala(datos.codigo)).emit('partidaActualizada', datos)
+            // Si la partida tiene un estado de juego activo se manda el tablero actualizado con los jugadores
+            if (datos.estadoJuego){
+                io.to(nombreSala(datos.codigo)).emit('estadoJuego', {codigo: datos.codigo, ...datos.estadoJuego,})
+            }
         } else {
             io.to(nombreSala(datos)).emit('partidaEliminada', datos)
         }
