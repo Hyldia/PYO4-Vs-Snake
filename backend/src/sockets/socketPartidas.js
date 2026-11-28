@@ -1,6 +1,6 @@
 const config = require('../utils/configuracion')
 const { autenticarNickname, desconectarNickname } = require('../services/servicesAutenticacion')
-const { ErrorJuego, entrarAlTablero, iniciarPartida, desconexionJugadores, } = require('../services/servicesJuego')
+const { ErrorJuego, entrarAlTablero, iniciarPartida, desconexionJugadores, cambiarDireccion } = require('../services/servicesJuego')
 const {
     ErrorPartida,
     listarPartidas,
@@ -147,6 +147,16 @@ function manejarConexion(socket) {
         iniciarPartida(codigo, socket.data.nickname)
             .then((partida) => responder(callback, { partida }))
             .catch((error) => responder(callback, { error: mensajeError(error, 'No se pudo iniciar la partida.') }))
+    })
+    
+    // El jugador manda su dirección con las flechas: { codigo, direccion }
+    socket.on('cambiarDireccion', (datos, callback) => {
+        try {
+            const aceptada = cambiarDireccion(datos?.codigo, socket.data.nickname, datos?.direccion)
+            responder(callback, { aceptada })
+        } catch (error) {
+            responder(callback, { error: mensajeError(error, 'No se pudo cambiar la dirección.') })
+        }
     })
 
     // Al cerrar la pestaña: sale de las partidas en espera y se libera el nickname

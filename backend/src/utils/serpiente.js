@@ -161,6 +161,10 @@ class Serpiente {
             segmentos: this.segmentos.map((segmento) => ({ ...segmento })),
         }
     }
+
+    toJSON() {
+        return this.aJSON()
+    }
 }
 
 module.exports = {
