@@ -123,7 +123,7 @@ function iniciarElementos(codigo) {
  * Salida: Estado actualizado del juego con la cantidad necesaria de alimentos
  * Restricciones:
         - La partida debe encontrarse en juego
-        - La cantidad de alimentos debe ser igual a la cantidad de jugadores activos
+        - Se intenta mantener un alimento por jugador, hasta llenar las celdas disponibles
         - Los alimentos nuevos deben colocarse en posiciones libres
  */
 function reponerAlimentos(codigo) {
@@ -132,7 +132,13 @@ function reponerAlimentos(codigo) {
         throw new Error('La partida no esta en juego')
     }
     let estadoJuego = partida.estadoJuego
-    const cantidadObjetivo = partida.jugadores.length //  Mantiene la misma cantidad de alimentos que de jugadores activos
+    const ocupadas = new Set()
+    estadoJuego.serpientes.forEach((serpiente) => {
+        serpiente.segmentos.forEach(({ x, y }) => ocupadas.add(`${x},${y}`))
+    })
+    estadoJuego.comida.concat(estadoJuego.venenos).forEach(({ x, y }) => ocupadas.add(`${x},${y}`))
+    const celdasLibres = estadoJuego.tablero.ancho * estadoJuego.tablero.alto - ocupadas.size
+    const cantidadObjetivo = Math.min(partida.jugadores.length, estadoJuego.comida.length + celdasLibres)
     // Genera nuevos alimentos hasta alcanzar la cantidad objetivo
     while (estadoJuego.comida.length < cantidadObjetivo) {
         estadoJuego = agregarAlimento(estadoJuego)

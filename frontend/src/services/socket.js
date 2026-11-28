@@ -144,9 +144,17 @@ export function iniciarJuego(codigo) {
 /*
  * Objetivo: Enviar al servidor la dirección elegida con las flechas
  * Entrada: Código de la partida y dirección ('up', 'down', 'left' o 'right')
- * Salida: No retorna ningún valor
+ * Salida: Promesa con la confirmación de si se aceptó la dirección
  * Restricciones: El servidor es quien mueve la serpiente; aquí solo se avisa la tecla
  */
 export function cambiarDireccion(codigo, direccion) {
-    socket.emit('cambiarDireccion', { codigo, direccion })
+    return new Promise((resolve, reject) => {
+        socket.emit('cambiarDireccion', { codigo, direccion }, (respuesta) => {
+            if (respuesta.error) {
+                reject(new Error(respuesta.error))
+            } else {
+                resolve(respuesta.aceptada)
+            }
+        })
+    })
 }

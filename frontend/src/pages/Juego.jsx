@@ -126,6 +126,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
                 event.preventDefault() // Evita que la página se desplace con las flechas
                 if (partida.estado === 'jugando') {
                     cambiarDireccion(partida.codigo, direccion)
+                        .catch((errorDireccion) => setError(errorDireccion.message))
                 }
             }
         }
