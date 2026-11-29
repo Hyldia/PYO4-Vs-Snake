@@ -541,3 +541,22 @@ body{
 .panel-juego button:hover{
     background:#475569;
 }
+
+.celda.por-eliminar {
+    position: relative;
+    z-index: 2;
+    outline: 2px solid #fff;
+    animation: pulso-eliminacion 180ms ease-in-out infinite alternate;
+}
+
+@keyframes pulso-eliminacion {
+    from {
+        filter: brightness(1);
+        transform: scale(.85);
+    }
+    to {
+        filter: brightness(2.2);
+        transform: scale(1.15);
+        box-shadow: 0 0 8px #facc15;
+    }
+}

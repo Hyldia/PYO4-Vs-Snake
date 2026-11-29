@@ -179,7 +179,8 @@ function tick(estado, { celdasPerdidasPorChoque }) {
             serpiente.aplicarDireccion()
             const destino = serpiente.siguienteCabeza()
             const comida = estado.comida.find((item) => mismaCelda(item, destino)) || null
-            return { serpiente, destino, comida }
+            const veneno = estado.venenos.find((item) => mismaCelda(item, destino)) || null
+            return { serpiente, destino, comida, veneno}
         })
 
     const ocupadas = new Map()
@@ -199,12 +200,25 @@ function tick(estado, { celdasPerdidasPorChoque }) {
     }))
 
     resultados.forEach(({ movimiento, contra }) => {
-        const { serpiente, destino, comida } = movimiento
+        const { serpiente, destino, comida, veneno} = movimiento
 
         if (contra) {
-            const celdasPerdidas = serpiente.penalizar(celdasPerdidasPorChoque)
+            const celdasPerdidas = serpiente.marcarSegmentosPorEliminar(celdasPerdidasPorChoque)
             eventos.push({ tipo: 'choque', nickname: serpiente.nickname, contra, celdasPerdidas })
             return
+        }
+
+        if (veneno) {
+            serpiente.avanzar(destino)
+            const celdasPerdidas = serpiente.marcarSegmentosPorEliminar(1) // Reduce el tamaño de la serpiente una unidad
+            serpiente.inmovilizar() // Impide temporalmente que la serpiente se mueva después de consumir el veneno
+            estado.venenos = estado.venenos.filter((item) => item !== veneno) // Elimina el veneno consumido del tablero
+            eventos.push({
+                tipo: 'envenenada',
+                nickname: serpiente.nickname,
+                celdasPerdidas,
+            })
+            return 
         }
 
         if (comida) {

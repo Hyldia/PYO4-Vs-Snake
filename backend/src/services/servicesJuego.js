@@ -13,6 +13,9 @@ const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
 const LONGITUD_OBJETIVO = config.longitudObjetivoPorDefecto
 const INTERVALO_MOVIMIENTO_MS = Math.round(1000 / config.movimientosPorSegundo)
 const temporizadoresJuego = new Map()
+const DURACION_AVISO_PERDIDA_MS = 500
+const tiempoInmovil = new Map()
+const tiempoPenalizacionPendiente = new Map()
 const ESTADOS_JUEGO_ACTIVO = new Set(['en_tablero', 'cuenta_regresiva', 'jugando',])
 
 /*
@@ -179,6 +182,96 @@ function cambiarDireccion(codigo, nickname, direccion) {
 }
 
 /*
+ * Objetivo: Reanudar el movimiento de una serpiente después consumir un veneno
+ * Entrada:
+        - codigo: Código de la partida
+        - nickname: Jugador cuya serpiente debe recuperar el movimiento
+ * Salida: No retorna ningún valor.
+ * Restricciones:
+        - La partida debe seguir activa.
+        - La serpiente debe encontrarse inmovilizada.
+        - Solo puede existir un temporizador de reactivación por serpiente.
+ */
+function reanudarMovimiento(codigo, nickname) {
+    const clave = `${codigo}:${nickname}`
+    const temporizadorAnterior = tiempoInmovil.get(clave) // obtiene el temporizador anterior asociado a la inmovilización del jugador
+    if (temporizadorAnterior) {
+        clearTimeout(temporizadorAnterior) // Evita qeu existan varios temporizadores activos para la misma serpiente
+    }
+    const temporizador = setTimeout(() => {
+        tiempoInmovil.delete(clave)
+        const partida = buscarPartida(codigo)
+        if (!partida || partida.estado !== 'jugando' || !partida.estadoJuego) {
+            return
+        }
+        const serpiente = partida.estadoJuego.serpientes.find((item) => item.nickname === nickname,) // Busca la serpiente que debe recuperar el movimiento
+        if (!serpiente || !serpiente.reanudar()) {
+            return
+        }
+        actualizarPartida(codigo, { estadoJuego: partida.estadoJuego })
+    }, config.segundosInmovilPorVeneno * 1000) // Tiempo de inmovilización de una serpiente despues del veneno
+    if (typeof temporizador.unref === 'function') {
+        temporizador.unref()
+    }
+    tiempoInmovil.set(clave, temporizador)
+}
+
+/*
+ * Objetivo: Aplicar una penalización resaltada para que el jugador pueda ver los segmentos que va a perder antes de eliminarlos
+ * Entrada:
+        - Codigo de la partida
+        - Información de la penalización aplicada a la serpiente
+ * Salida: No retorna ningún valor
+ * Restricciones:
+        - La partida debe seguir en estado "jugando"
+        - La serpiente debe existir en el estado actual del juego
+        - Solo puede existir una penalización pendiente por jugador
+ */
+function programarPenalizacion(codigo, evento) {
+    const clave = `${codigo}:${evento.nickname}`
+    const temporizadorAnterior = tiempoPenalizacionPendiente.get(clave)
+
+    if (temporizadorAnterior) {
+        clearTimeout(temporizadorAnterior) // Evita que un jugador acumule varias penalizaciones pendientes
+    }
+    const temporizador = setTimeout(() => {
+        tiempoPenalizacionPendiente.delete(clave) // Elimina el registro de la penalización una vez ejecutada
+        const partida = buscarPartida(codigo)
+        if (!partida || partida.estado !== 'jugando' || !partida.estadoJuego) {
+            return
+        }
+        // Busca la serpiente afectada por la penalización
+        const serpiente = partida.estadoJuego.serpientes.find(
+            (item) => item.nickname === evento.nickname,
+        )
+        if (!serpiente) {
+            return
+        }
+        serpiente.penalizar(evento.celdasPerdidas) // Elimina definitivamente los segmentos marcados
+        if (evento.tipo === 'envenenada') { // El veneno además de reducir longitud deja inmóvil a la serpiente
+            serpiente.inmovilizar()
+        }
+        const longitudes = {} // Recalcula la longitud actual de todas las serpientes para sincronizar las estadísticas de la partida
+        partida.estadoJuego.serpientes.forEach((item) => {
+            longitudes[item.nickname] = item.largo
+        })
+        actualizarPartida(codigo, {
+            estadoJuego: partida.estadoJuego,
+            longitudes,
+        })
+        // Programa la recuperación del movimiento después del castigo por veneno
+        if (evento.tipo === 'envenenada') {
+            reanudarMovimiento(codigo, evento.nickname)
+        }
+    }, DURACION_AVISO_PERDIDA_MS)
+
+    if (typeof temporizador.unref === 'function') {
+        temporizador.unref()
+    }
+    tiempoPenalizacionPendiente.set(clave, temporizador)
+}
+
+/*
  * Ejecuta el movimiento periódico y registra las longitudes de los jugadores.
  */
 function iniciarMovimiento(codigo) {
@@ -197,6 +290,8 @@ function iniciarMovimiento(codigo) {
             longitudes[serpiente.nickname] = serpiente.largo
         })
         actualizarPartida(codigo, { estadoJuego, longitudes })
+        eventos.filter((evento) => evento.tipo === 'choque' || evento.tipo === 'envenenada') // Busca los eventos que dicen que una serpiente consumióoun veneno o chocó
+                .forEach((evento) => programarPenalizacion(codigo, evento)) // Programa la reactivación del movimiento para cada serpiente afectada
 
         if (partida.tipoJuego === 'longitud') {
             const objetivo = partida.longitudObjetivo || LONGITUD_OBJETIVO
@@ -327,7 +422,22 @@ function cancelarTemporizadores(codigo) {
             temporizadoresJuego.delete(clave)
         }
     })
-    detenerElementos(codigo)
+    // Elimina los temporizadores asociados a la inmovilización de una serpiente
+    const prefijo = `${codigo}:`
+    for (const [clave, temporizador] of tiempoInmovil) {
+        if (clave.startsWith(prefijo)) {
+            clearTimeout(temporizador)
+            tiempoInmovil.delete(clave)
+        }
+    }
+    // Elimina los avisos pendientes de pérdida de segmentos
+    for (const [clave, temporizador] of tiempoPenalizacionPendiente) {
+        if (clave.startsWith(prefijo)) {
+            clearTimeout(temporizador)
+            tiempoPenalizacionPendiente.delete(clave)
+        }
+    }
+    detenerElementos(codigo)    
 }
 
 function regresarPartidaAEspera(partida, nickname) {
