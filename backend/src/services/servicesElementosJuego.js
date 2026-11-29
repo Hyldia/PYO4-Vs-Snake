@@ -61,6 +61,30 @@ function verificarYEjecutarTarea(codigo, tarea) {
 }
 
 /*
+ * Objetivo: Generar un nuevo alimento para el modo Fruit Mix asignándole un color que no se este usando actualmente
+ * Entrada:
+        - Estado actual del tablero
+        - Información de la partida
+ * Salida: Estado actualizado con el nuevo alimento agregado
+ * Restricciones:
+        - En modo Fruit Mix no se repiten colores mientras existan colores disponibles en la configuración
+        - Si la partida no utiliza Fruit Mix, se genera un alimento normal.
+ */
+function agregarColoresAlimento(estadoJuego, partida) {
+    if (partida.tematica !== 'fruit-mix') {
+        return agregarAlimento(estadoJuego)
+    }
+    const coloresUsados = new Set(estadoJuego.comida.map((alimento) => alimento.color).filter(Boolean),) // Obtiene los colores que ya se estan uasndo por los alimentos existentes
+    const coloresDisponibles = config.coloresAlimentos.filter((color) => !coloresUsados.has(color),) // Calcula los colores que no se han asignados a ningún alimento
+    if (coloresDisponibles.length === 0) {
+        throw new Error('No hay colores disponibles para generar otro alimento de fruit-mix')
+    }
+    const indice = Math.floor(Math.random() * coloresDisponibles.length) // Selecciona aleatoriamente uno de los colores disponibles
+    const color = coloresDisponibles[indice]
+    return agregarAlimento(estadoJuego, Math.random, color)
+}
+
+/*
  * Objetivo: Iniciar la administración automática de alimentos y venenos durante una partida en curso.
  * Entrada: Codigo: Código de la partida
  * Salida: Partida actualizada con el estado inicial del juego
@@ -78,7 +102,7 @@ function iniciarElementos(codigo) {
     const cantidadJugadores = partida.jugadores.length
     let estadoJuego = crearEstado(partida.jugadores)
     while (estadoJuego.comida.length < cantidadJugadores) { // Genera los alimentos hasta tenr uno por jugador
-        estadoJuego = agregarAlimento(estadoJuego)
+        estadoJuego = agregarColoresAlimento(estadoJuego, partida)
     }
     guardarEstado(codigo, estadoJuego)
 
@@ -141,7 +165,7 @@ function reponerAlimentos(codigo) {
     const cantidadObjetivo = Math.min(partida.jugadores.length, estadoJuego.comida.length + celdasLibres)
     // Genera nuevos alimentos hasta alcanzar la cantidad objetivo
     while (estadoJuego.comida.length < cantidadObjetivo) {
-        estadoJuego = agregarAlimento(estadoJuego)
+        estadoJuego = agregarColoresAlimento(estadoJuego, partida)
     }
     // Solo guarda el estado si se agregaron alimentos nuevos
     if (estadoJuego !== partida.estadoJuego) {

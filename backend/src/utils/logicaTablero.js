@@ -95,11 +95,12 @@ function obtenerCeldaLibre(estado, aleatorio = Math.random){
  * Salida: Nuevo estado con el alimento agregado.
  * Restricciones: El alimento no se puede generar sobre serpientes, alimentos o venenos existentes
  */
-function agregarAlimento(estado, aleatorio = Math.random) {
+function agregarAlimento(estado, aleatorio = Math.random, color = null) {
     const celda = obtenerCeldaLibre(estado, aleatorio)
+    const alimento = color ? { ...celda, color } : celda
     return {
         ...estado, // Mantiene las propiedades ya existentes del juego
-        comida: [...estado.comida, celda], // Toma la comiuda que ya exite y le agrega una nueva
+        comida: [...estado.comida, alimento], // Toma la comiuda que ya exite y le agrega una nueva
     }
 }
 
@@ -178,7 +179,8 @@ function tick(estado, { celdasPerdidasPorChoque }) {
             serpiente.aplicarDireccion()
             const destino = serpiente.siguienteCabeza()
             const comida = estado.comida.find((item) => mismaCelda(item, destino)) || null
-            return { serpiente, destino, comida }
+            const veneno = estado.venenos.find((item) => mismaCelda(item, destino)) || null
+            return { serpiente, destino, comida, veneno}
         })
 
     const ocupadas = new Map()
@@ -198,12 +200,25 @@ function tick(estado, { celdasPerdidasPorChoque }) {
     }))
 
     resultados.forEach(({ movimiento, contra }) => {
-        const { serpiente, destino, comida } = movimiento
+        const { serpiente, destino, comida, veneno} = movimiento
 
         if (contra) {
-            const celdasPerdidas = serpiente.penalizar(celdasPerdidasPorChoque)
+            const celdasPerdidas = serpiente.marcarSegmentosPorEliminar(celdasPerdidasPorChoque)
             eventos.push({ tipo: 'choque', nickname: serpiente.nickname, contra, celdasPerdidas })
             return
+        }
+
+        if (veneno) {
+            serpiente.avanzar(destino)
+            const celdasPerdidas = serpiente.marcarSegmentosPorEliminar(1) // Reduce el tamaño de la serpiente una unidad
+            serpiente.inmovilizar() // Impide temporalmente que la serpiente se mueva después de consumir el veneno
+            estado.venenos = estado.venenos.filter((item) => item !== veneno) // Elimina el veneno consumido del tablero
+            eventos.push({
+                tipo: 'envenenada',
+                nickname: serpiente.nickname,
+                celdasPerdidas,
+            })
+            return 
         }
 
         if (comida) {

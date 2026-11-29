@@ -40,6 +40,9 @@ function revisarConfiguracion(configuracion) {
     if (!Array.isArray(configuracion.colores) || configuracion.colores.length < configuracion.maximoJugadores) {
         throw new Error('config.json: "colores" debe tener al menos un color por cada jugador.')
     }
+    if (!Array.isArray(configuracion.coloresAlimentos) || configuracion.coloresAlimentos.length < configuracion.maximoJugadores) {
+        throw new Error('config.json: "coloresAlimentos" debe tener al menos un color por cada jugador posible.')
+    }
 }
 
 revisarConfiguracion(configuracion)
