@@ -136,16 +136,17 @@ function generarCodigo() {
 }
 
 /*
- * Objetivo: Programa que se elimine automaticamante una partida después de un tiempo límite
+ * Objetivo: Eliminar automaticamante una partida después de un tiempo límite
  * Entrada: El codigo de la partida
  * Salida: No retorna ningún valor
  * Restricciones: La partida se va a eliminar automáticamente si permanece activa en el tiempo de expiración definido
  */
-function programarExpiracion(codigo) {
+function programarExpiracion(codigo, expiraPartida) {
+    const milisegundosRestantes = Math.max(expiraPartida - Date.now(), 0)
     const temporizador = setTimeout(() => { // Temporizador de 3 minutos si pasa ese tiempo se elimina la partida automaticamente
         codigosTemporizados.delete(codigo)
-        eliminarDeMemoria(codigo)
-    }, TIEMPO_EXPIRACION_MS)
+        eliminarDeMemoria(codigo, 'tiempo_espera')
+    }, milisegundosRestantes)
 
     if (typeof temporizador.unref === 'function') { // Hace que Node.js pueda terminar la ejecución auqnue el temporizador este activo
         temporizador.unref()
@@ -175,6 +176,7 @@ function cancelarExpiracion(codigo) {
 function crearPartida(configuracion) {
     const anfitrion = validarAnfitrion(configuracion.anfitrion)
     const nombrePartida = validarNombre(configuracion.nombrePartida)
+    const expiraPartida  = Date.now() + TIEMPO_EXPIRACION_MS
     const { cantidadJugadores, tipoJuego, tematica } = validarConfiguracion(configuracion)
     const { duracionSegundos, longitudObjetivo } = validarValorModo(tipoJuego, configuracion.valorModo)
     const color = validarColor(configuracion.color)
@@ -188,13 +190,14 @@ function crearPartida(configuracion) {
         duracionSegundos,
         longitudObjetivo,
         tematica,
+        expiraPartida,
     }, new Jugador(anfitrion, color))
 
     if (!guardarPartida(partida)) {
         throw new ErrorPartida('El código generado ya está en uso. Intenta de nuevo.', 503)
     }
 
-    programarExpiracion(codigo)
+    programarExpiracion(codigo, expiraPartida)
     return buscarEnMemoria(codigo)
 }
 
@@ -297,7 +300,7 @@ function eliminarPartida(codigo, anfitrion) {
     verificarAnfitrion(partida, anfitrion)
     cancelarExpiracion(partida.codigo)
 
-    eliminarDeMemoria(partida.codigo)
+    eliminarDeMemoria(partida.codigo, 'anfitrion')
     return true
 }
 /*
@@ -350,7 +353,7 @@ function salirDePartida(codigo, nickname) {
 
     if (partida.esAnfitrion(nickname)) {
         cancelarExpiracion(partida.codigo)
-        eliminarDeMemoria(partida.codigo)
+        eliminarDeMemoria(partida.codigo, 'anfitrion')
         return null
     }
 

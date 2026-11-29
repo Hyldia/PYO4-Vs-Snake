@@ -18,6 +18,7 @@ class Partida {
         this.estado = 'esperando'
         this.estadoJuego = null
         this.avisoSala = null
+        this.expiraPartida = datos.expiraPartida
     }
 
     /*

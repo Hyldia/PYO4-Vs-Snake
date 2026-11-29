@@ -64,6 +64,7 @@ function iniciarCuentaRegresiva(codigo, segundos = CUENTA_REGRESIVA_SEGUNDOS) {
     actualizarPartida(codigo, { // La partida esta en la fase previa al inico del juego
         estado: 'cuenta_regresiva',
         cuentaRegresiva: restante,
+        expiraPartida: null,
     })
 
     if (restante === 0) {

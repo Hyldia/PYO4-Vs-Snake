@@ -187,7 +187,7 @@ function configurarSockets(io) {
                 io.to(nombreSala(datos.codigo)).emit('estadoJuego', {codigo: datos.codigo, ...datos.estadoJuego,})
             }
         } else {
-            io.to(nombreSala(datos)).emit('partidaEliminada', datos)
+            io.to(nombreSala(datos.codigo)).emit('partidaEliminada', datos)
         }
         // Quienes están en la pantalla de unirse reciben la lista actualizada
         io.to(SALA_LISTA).emit('listaPartidas', listarPartidas())

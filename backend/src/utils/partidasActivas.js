@@ -103,11 +103,11 @@ function actualizarPartida(codigo, cambios) {
  * Salida: true si se eliminó; false si el código no existía
  * Restricciones: Solo elimina el registro indicado
  */
-function eliminarPartida(codigo) {
+function eliminarPartida(codigo, motivo = 'eliminada') {
     const clave = String(codigo).trim()
     const elimnada = partidas.delete(clave)
     if (elimnada) {
-        notificarCambio('eliminada', clave)
+        notificarCambio('eliminada', { codigo: clave, motivo })
     }
     return elimnada
 }

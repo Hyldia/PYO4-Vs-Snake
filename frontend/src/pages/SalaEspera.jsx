@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { entrarJuego, entrarSala, salirSala, salirPartida, socket } from '../services/socket'
+import { calcularSegundosRestantes, formatearTiempo } from '../utils/tiempo'
 
 /*
 * Objetivo: Mostrar la sala de espera de una partida con sus cambios en tiempo real
@@ -15,6 +16,16 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
     const jugadores = partida.jugadores || []
     const espaciosLibres = Math.max(partida.cantidadJugadores - jugadores.length, 0)
     const llena = jugadores.length >= partida.cantidadJugadores
+    const [ahora, setAhora] = useState(null)
+    const [motivoCancelacion, setMotivoCancelacion] = useState(null)
+
+    useEffect(() => {
+        const actualizarAhora = () => setAhora(Date.now())
+        actualizarAhora()
+        const intervalo = setInterval(actualizarAhora, 1000)
+        return () => clearInterval(intervalo)
+    }, [])
+    const segundosRestantes = ahora === null ? null : calcularSegundosRestantes(partida.expiraPartida, ahora)
 
     useEffect(() => {
         const codigo = partidaInicial.codigo
@@ -36,8 +47,9 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
          * Salida: No retorna valor; marca la partida como cancelada
          * Restricciones: Solo reacciona si el código es el de esta sala
          */
-        function manejarEliminacion(codigoEliminado) {
-            if (codigoEliminado === codigo) {
+        function manejarEliminacion(datos) {
+            if (datos.codigo === codigo) {
+                setMotivoCancelacion(datos.motivo)
                 setCancelada(true)
             }
         }
@@ -98,7 +110,12 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
             <main className="contenedor">
                 <section className="tarjeta tarjeta-sala">
                     <h1>Partida cancelada</h1>
-                    <p>La partida ya no existe o fue eliminada por el anfitrión.</p>
+                    <p>
+                        {motivoCancelacion === 'tiempo_espera'
+                            ? 'La partida se eliminó porque venció el tiempo de espera'
+                            : 'La partida ya no existe o fue eliminada por el anfitrión'
+                        }
+                    </p>
                     <button className="boton-volver" type="button" onClick={onVolver}>
                         Volver al inicio
                     </button>
@@ -109,6 +126,7 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
     return (
         <main className="contenedor">
             <section className="tarjeta tarjeta-sala">
+                <button className="boton-volver" type="button" onClick={handleSalir}>Volver al inicio</button>
                 <h1>Sala de espera</h1>
                 <h2 className="nombre-partida">{partida.nombrePartida}</h2>
                 
@@ -149,7 +167,7 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
                     {partida.estado === 'esperando' && (
                         <>
                             <p>{llena ? 'La partida está completa' : 'La partida está esperando jugadores'}</p>
-                            <strong>--:--</strong>
+                            <strong>{formatearTiempo(segundosRestantes)}</strong>
                         </>
                     )}
                     {error && <span className="error-autenticacion" role="alert">{error}</span>}
@@ -157,10 +175,6 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
 
                 <button type="button" onClick={handleEntrar} disabled={!llena || entrando}>
                     {entrando ? 'Entrando...' : 'Entrar'}
-                </button>
-
-                <button className="boton-volver" type="button" onClick={handleSalir}>
-                    Volver al inicio
                 </button>
             </section>
         </main>
