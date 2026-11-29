@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback} from 'react'
 import Autenticacion from './pages/Autenticacion'
 import CrearPartida from './pages/CrearPartida'
 import Inicio from './pages/Inicio'
@@ -12,6 +12,10 @@ function App() {
   const [jugador, setJugador] = useState('')
   const [pantalla, setPantalla] = useState('inicio')
   const [partida, setPartida] = useState(null)
+  const volverASala = useCallback((partidaActualizada) => {
+    setPartida(partidaActualizada)
+    setPantalla('sala')
+  }, [])
 
   useEffect(() => {
     if (jugador) {
@@ -65,6 +69,7 @@ function App() {
         jugador={jugador}
         partida={partida}
         onVolver={() => setPantalla('inicio')}
+        onVolverSala = {volverASala}
       />
     )
   }

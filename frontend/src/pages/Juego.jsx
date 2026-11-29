@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Tablero from '../components/Tablero'
 import { cambiarDireccion, entrarSala, iniciarJuego, salirSala, socket } from '../services/socket'
+import {calcularSegundosRestantes, formatearTiempo,} from '../utils/tiempo'
 
 // Tecla del navegador y la dirección que entiende la clase Serpiente del servidor
 const DIRECCIONES = {
@@ -39,12 +40,22 @@ function textoEstado(partida) {
  *      - La tecla "u" solo arranca la cuenta cuando todos están en el tablero
  *      - Las flechas solo se envían mientras se está jugando
  */
-function Juego({ jugador, partida: partidaInicial, onVolver }) {
+function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
     const [partida, setPartida] = useState(partidaInicial)
     const [estadoJuego, setEstadoJuego] = useState(null)
     const [cancelada, setCancelada] = useState(false)
+    const [motivoCancelacion, setMotivoCancelacion] = useState(null)
     const [error, setError] = useState('')
     const tamano = 11 * partida.cantidadJugadores 
+    const [ahora, setAhora] = useState(null)
+
+    useEffect(() => {
+        const actualizarAhora = () => setAhora(Date.now())
+        actualizarAhora()
+        const intervalo = setInterval(actualizarAhora, 1000)
+        return () => clearInterval(intervalo)
+    }, [])
+    const segundosRestantes = ahora === null ? null : calcularSegundosRestantes(partida.expiraPartida, ahora)
 
     // Al abrir la pantalla se entra a la sala de la partida para recibir sus cambios
     useEffect(() => {
@@ -57,9 +68,14 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
          * Restricciones: Solo acepta cambios de esta partida
          */
         function manejarActualizacion(partidaActualizada) {
-            if (partidaActualizada.codigo === codigo) {
-                setPartida(partidaActualizada)
+            if (partidaActualizada.codigo !== codigo) {
+                return
             }
+            if (partidaActualizada.estado === 'esperando') {
+                onVolverSala(partidaActualizada)
+                return
+            }
+            setPartida(partidaActualizada)
         }
 
         /*
@@ -68,8 +84,9 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
          * Salida: No retorna valor; marca la partida como cancelada
          * Restricciones: Solo reacciona si el código es el de esta partida
          */
-        function manejarEliminacion(codigoEliminado) {
-            if (codigoEliminado === codigo) {
+        function manejarEliminacion(datos) {
+            if (datos.codigo === codigo) {
+                setMotivoCancelacion(datos.motivo)
                 setCancelada(true)
             }
         }
@@ -100,7 +117,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
             socket.off('estadoJuego', manejarEstadoJuego)
             salirSala(codigo)
         }
-    }, [partidaInicial.codigo])
+    }, [partidaInicial.codigo, onVolverSala])
     useEffect(() => {
         /*
          * Objetivo: Reaccionar a las teclas que presiona el jugador
@@ -121,6 +138,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
                 event.preventDefault() // Evita que la página se desplace con las flechas
                 if (partida.estado === 'jugando') {
                     cambiarDireccion(partida.codigo, direccion)
+                        .catch((errorDireccion) => setError(errorDireccion.message))
                 }
             }
         }
@@ -135,7 +153,12 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
             <main className="contenedor">
                 <section className="tarjeta tarjeta-sala">
                     <h1>Partida cancelada</h1>
-                    <p>La partida se canceló porque no se inició a tiempo.</p>
+                    <p>
+                        {motivoCancelacion === 'tiempo_espera'
+                            ? 'La partida se eliminó porque venció el tiempo de espera'
+                            : 'La partida ya no existe o fue eliminada por el anfitrión'
+                        }
+                    </p>
                     <button className="boton-volver" type="button" onClick={onVolver}>
                         Volver al inicio
                     </button>
@@ -177,6 +200,12 @@ function Juego({ jugador, partida: partidaInicial, onVolver }) {
                 <h1>{partida.nombrePartida}</h1>
                 <p className="codigo-juego">Código {partida.codigo}</p>
                 <p className="estado-juego">{textoEstado(partida)}</p>
+                {partida.estado === 'en_tablero' && (
+                    <p className="temporizador-espera">
+                        Tiempo restante:
+                        <strong>{formatearTiempo(segundosRestantes)}</strong>
+                    </p>
+                )}
 
                 <h2>Jugadores</h2>
                 <ul className="jugadores-juego">

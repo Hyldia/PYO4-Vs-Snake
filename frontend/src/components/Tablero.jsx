@@ -18,7 +18,8 @@ function Tablero({ tamano, serpientes = [], comida = [], venenos = [] }) {
     serpientes.forEach((serpiente) => {
         serpiente.segmentos.forEach((segmento, indice) => {
             const tipo = indice === 0 ? 'cabeza' : 'cuerpo'
-            ocupadas.set(`${segmento.x},${segmento.y}`, { tipo, color: segmento.color })
+            const porEliminar = serpiente.segmentosPorEliminar?.some((celda) => celda.x === segmento.x && celda.y === segmento.y,) || false
+            ocupadas.set(`${segmento.x},${segmento.y}`, { tipo, color: segmento.color, porEliminar})
         })
     })
 
@@ -30,8 +31,8 @@ function Tablero({ tamano, serpientes = [], comida = [], venenos = [] }) {
             celdas.push(
                 <div
                     key={`${x},${y}`}
-                    className={contenido ? `celda ${contenido.tipo}` : 'celda'}
-                    style={contenido?.color ? { backgroundColor: contenido.color } : undefined}
+                    className={contenido ? `celda ${contenido.tipo}${contenido.porEliminar ? ' por-eliminar' : ''}` :'celda'}
+                    style={contenido?.color ? contenido.tipo === 'comida' ? { '--color-alimento': contenido.color } : { backgroundColor: contenido.color } : undefined}
                 />,
             )
         }

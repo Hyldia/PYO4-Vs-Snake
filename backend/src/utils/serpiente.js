@@ -40,6 +40,7 @@ class Serpiente {
         this.direccionPendiente = null
         this.estado = 'detenida'
         this.segmentos = [{ x: posicion.x, y: posicion.y, color }]
+        this.segmentosPorEliminar = []
     }
 
     get largo() {
@@ -142,7 +143,58 @@ class Serpiente {
         this.segmentos.length = conservar
         this.direccionPendiente = null
         this.estado = 'detenida'
+        this.segmentosPorEliminar = []
         return perdidas
+    }
+    
+    /*
+    * Objetivo: Marcar los segmentos de la cola que se van a eliminar por una penalización
+    * Entrada: cantidad de segmentos que se quieren eliminar
+    * Salida: Cantidad real de segmentos marcados para eliminar
+    * Restricciones:
+            - Nunca puede marcar más segmentos de los que posee la serpiente
+            - Siempre se conserva al menos un segmento para mantener viva la serpiente
+    */
+    marcarSegmentosPorEliminar(cantidad) {
+        const cantidadReal = Math.min(Math.max(0, cantidad), this.largo - 1)
+        const inicio = this.largo - cantidadReal
+
+        this.segmentosPorEliminar = cantidadReal > 0
+            ? this.segmentos.slice(inicio).map(({ x, y }) => ({ x, y }))
+            : []
+
+        this.direccionPendiente = null
+        this.estado = 'inmovilizada'
+        return cantidadReal
+    }
+
+    /*
+    * Objetivo: Inmovilizar temporalmente la serpiente
+    * Entrada: No recibe parámetros
+    * Salida: No retorna ningún valor
+    * Restricciones:
+            - Mientras esté inmovilizada no podrá cambiar de dirección
+            - Su estado cambia a "inmovilizada"
+    */
+    inmovilizar() {
+        this.direccionPendiente = null
+        this.estado = 'inmovilizada'
+    }
+
+    /*
+    * Objetivo: Permitir que una serpiente vuelva a moverse después de una inmovilización
+    * Entrada: No recibe parámetros
+    * Salida:
+        - true: la serpiente fue reactivada correctamente
+        - false: la serpiente no estaba inmovilizada
+    * Restricciones: Solo puede reanudarse una serpiente que tenga el estado "inmovilizada".
+    */
+    reanudar(){
+        if (this.estado !== 'inmovilizada') {
+            return false
+        }
+        this.estado = 'activa'
+        return true
     }
 
     /*
@@ -159,7 +211,12 @@ class Serpiente {
             estado: this.estado,
             largo: this.largo,
             segmentos: this.segmentos.map((segmento) => ({ ...segmento })),
+            segmentosPorEliminar: this.segmentosPorEliminar.map((celda) => ({ ...celda })),
         }
+    }
+
+    toJSON() {
+        return this.aJSON()
     }
 }
 

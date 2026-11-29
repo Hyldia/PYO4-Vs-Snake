@@ -16,6 +16,9 @@ class Partida {
         this.longitudObjetivo = datos.longitudObjetivo
         this.tematica = datos.tematica
         this.estado = 'esperando'
+        this.estadoJuego = null
+        this.avisoSala = null
+        this.expiraPartida = datos.expiraPartida
     }
 
     /*
