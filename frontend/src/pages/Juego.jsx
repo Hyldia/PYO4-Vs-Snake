@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Tablero from '../components/Tablero'
+import Resultados from '../components/Resultados'
 import { cambiarDireccion, entrarSala, iniciarJuego, salirSala, socket } from '../services/socket'
 import {calcularSegundosRestantes, formatearTiempo,} from '../utils/tiempo'
 
@@ -46,7 +47,8 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
     const [cancelada, setCancelada] = useState(false)
     const [motivoCancelacion, setMotivoCancelacion] = useState(null)
     const [error, setError] = useState('')
-    const tamano = 11 * partida.cantidadJugadores 
+    const tamano = 11 * partida.cantidadJugadores
+    const serpientesPorNickname = new Map((estadoJuego?.serpientes || []).map((serpiente) => [serpiente.nickname, serpiente])) 
     const [ahora, setAhora] = useState(null)
 
     useEffect(() => {
@@ -166,6 +168,9 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
             </main>
         )
     }
+    if (partida.estado === 'finalizada' && partida.resultado) {
+        return <Resultados resultado={partida.resultado} jugador={jugador} onVolver={onVolver} />
+    }
 
     return (
         <main className="pantalla-juego">
@@ -209,15 +214,25 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
 
                 <h2>Jugadores</h2>
                 <ul className="jugadores-juego">
-                    {partida.jugadores.map((jugadorPartida) => (
-                        <li key={jugadorPartida.nickname}>
-                            <span className="punto-color" style={{ backgroundColor: jugadorPartida.color }} />
-                            <span style={{ color: jugadorPartida.color }}>{jugadorPartida.nickname}</span>
-                            {jugadorPartida.nickname.toLowerCase() === jugador.toLowerCase() && (
-                                <span className="etiqueta-tu">(tú)</span>
-                            )}
-                        </li>
-                    ))}
+                    {partida.jugadores.map((jugadorPartida) => {
+                        const serpiente = serpientesPorNickname.get(jugadorPartida.nickname)
+                        return (
+                            <li key={jugadorPartida.nickname}>
+                                <div className="nombre-jugador-juego">
+                                    <span className="punto-color" style={{ backgroundColor: jugadorPartida.color }} />
+                                    <span style={{ color: jugadorPartida.color }}>{jugadorPartida.nickname}</span>
+                                    {jugadorPartida.nickname.toLowerCase() === jugador.toLowerCase() && (
+                                        <span className="etiqueta-tu">(tú)</span>
+                                    )}
+                                </div>
+                                <div className="contadores-jugador">
+                                    <span>Largo <strong>{serpiente ? serpiente.largo : 1}</strong></span>
+                                    <span>Comida <strong>{serpiente ? serpiente.comida : 0}</strong></span>
+                                    <span>Veneno <strong>{serpiente ? serpiente.veneno : 0}</strong></span>
+                                </div>
+                            </li>
+                        )
+                    })}
                 </ul>
 
                 {error && <p className="error-autenticacion" role="alert">{error}</p>}
