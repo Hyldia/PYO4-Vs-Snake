@@ -41,6 +41,8 @@ class Serpiente {
         this.estado = 'detenida'
         this.segmentos = [{ x: posicion.x, y: posicion.y, color }]
         this.segmentosPorEliminar = []
+        this.comidaConsumida = 0
+        this.venenoConsumido = 0
     }
 
     get largo() {
@@ -200,7 +202,7 @@ class Serpiente {
     /*
      * Objetivo: Obtener la serpiente en formato simple para enviarla por socket
      * Entrada: No recibe parámetros
-     * Salida: Objeto plano con nickname, color, dirección, estado y segmentos
+     * Salida: Objeto plano con nickname, color, dirección, estado y segmentos y el veneno que ha consumido
      * Restricciones: Devuelve copias de los segmentos
      */
     aJSON() {
@@ -212,6 +214,8 @@ class Serpiente {
             largo: this.largo,
             segmentos: this.segmentos.map((segmento) => ({ ...segmento })),
             segmentosPorEliminar: this.segmentosPorEliminar.map((celda) => ({ ...celda })),
+            comida: this.comidaConsumida,
+            veneno: this.venenoConsumido,
         }
     }
 

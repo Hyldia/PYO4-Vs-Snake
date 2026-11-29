@@ -212,6 +212,7 @@ function tick(estado, { celdasPerdidasPorChoque }) {
             serpiente.avanzar(destino)
             const celdasPerdidas = serpiente.marcarSegmentosPorEliminar(1) // Reduce el tamaño de la serpiente una unidad
             serpiente.inmovilizar() // Impide temporalmente que la serpiente se mueva después de consumir el veneno
+            serpiente.venenoConsumido += 1 // Cuenta el veneno para las estadísticas
             estado.venenos = estado.venenos.filter((item) => item !== veneno) // Elimina el veneno consumido del tablero
             eventos.push({
                 tipo: 'envenenada',
@@ -224,6 +225,7 @@ function tick(estado, { celdasPerdidasPorChoque }) {
         if (comida) {
             const color = comida.color || serpiente.color
             serpiente.avanzar(destino, color)
+            serpiente.comidaConsumida += 1 // Cuenta la comida para las estadísticas
             estado.comida = estado.comida.filter((item) => item !== comida)
             eventos.push({ tipo: 'comio', nickname: serpiente.nickname, color, celda: { ...destino } })
             return
