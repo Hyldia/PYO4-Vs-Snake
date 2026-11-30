@@ -48,6 +48,9 @@ function UnirsePartida({ onVolver, onUnido }) {
     const ocupados = partidaElegida ? partidaElegida.jugadores.map((jugador) => jugador.color) : []
     const hayCupo = partidaElegida && partidaElegida.jugadores.length < partidaElegida.cantidadJugadores
     const puedeUnirse = hayCupo && color && !ocupados.includes(color)
+    const [busqueda, setBusqueda] = useState('')
+    const termino = busqueda.trim().toLowerCase()
+    const partidasFiltradas = partidas.filter((partida) => partida.nombrePartida.toLowerCase().includes(termino) || String(partida.codigo).toLowerCase().includes(termino))
 
     // Al abrir la pantalla se pide la lista y se escuchan sus cambios en vivo
     useEffect(() => {
@@ -99,11 +102,23 @@ function UnirsePartida({ onVolver, onUnido }) {
                 </button>
                 <h1>Unirse a una partida</h1>
                 <p>Elige una partida en espera y un color libre.</p>
+                <input type='search' 
+                    aria-label="Buscar partida por nombre o código"
+                    placeholder="Buscar por nombre o código"
+                    value={busqueda}
+                    onChange={(event) => {
+                        setBusqueda(event.target.value)
+                        elegirPartida('')
+                    }}
+                />
+                {partidas.length > 0 && partidasFiltradas.length === 0 && (
+                    <p>No se encontraron partidas con ese nombre o código.</p>
+                )}
 
                 {partidas.length === 0 && <p>No hay partidas en espera por ahora.</p>}
 
                 <ul className="lista-partidas">
-                    {partidas.map((partida) => {
+                    {partidasFiltradas.map((partida) => {
                         const llena = partida.jugadores.length >= partida.cantidadJugadores
                         const elegida = partida.codigo === codigoElegido
                         return (
