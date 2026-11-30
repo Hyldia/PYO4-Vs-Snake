@@ -300,11 +300,15 @@ function iniciarMovimiento(codigo) {
 
         if (partida.tipoJuego === 'longitud') {
             const objetivo = partida.longitudObjetivo || LONGITUD_OBJETIVO
-            const ganadora = estadoJuego.serpientes.find((serpiente) => serpiente.largo >= objetivo)
-            if (ganadora) {
-                validarVictoria(codigo, { nickname: ganadora.nickname, longitud: ganadora.largo })
+            const ganadoras = estadoJuego.serpientes.filter((serpiente) => serpiente.largo >= objetivo) // Todas las que llegaron a la meta en este movimiento   // CAMBIAR
+            if (ganadoras.length === 1) {   // CAMBIAR
+                validarVictoria(codigo, { nickname: ganadoras[0].nickname, longitud: ganadoras[0].largo }) 
                 return
             }
+            if (ganadoras.length > 1) {  
+                finalizarEmpate(codigo) 
+                return
+            } 
         }
         if (eventos.some((evento) => evento.tipo === 'comio')) {
             reponerAlimentos(codigo)
@@ -323,6 +327,18 @@ function detenerMovimiento(codigo) {
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:movimiento`)
     }
+}
+/*
+ * Objetivo: Terminar la partida en empate cuando dos o más serpientes llegan a la meta en el mismo movimiento
+ * Entrada: Código de la partida
+ * Salida: Partida finalizada sin ganador
+ * Restricciones: Solo la llama el motor del juego; ningún jugador la puede pedir
+ */
+function finalizarEmpate(codigo) {
+    const finalizada = actualizarPartida(codigo, { estado: 'finalizada', ganador: null })
+    cancelarTemporizadores(codigo)
+    registrarResultado(finalizada)
+    return finalizada
 }
 
 /*
@@ -348,7 +364,6 @@ function determinarGanadorPorTiempo(partida) {
         }
     })
     
-
     return empate ? null : ganador
 }
 /*
