@@ -3,6 +3,7 @@ import Autenticacion from './pages/Autenticacion'
 import CrearPartida from './pages/CrearPartida'
 import Inicio from './pages/Inicio'
 import Juego from './pages/Juego'
+import Ranking from './pages/Ranking'
 import SalaEspera from './pages/SalaEspera'
 import { conectarSocket } from './services/socket'
 import UnirsePartida from './pages/UnirsePartida'
@@ -73,9 +74,12 @@ function App() {
       />
     )
   }
+  if (pantalla === 'ranking') {
+    return <Ranking onVolver={() => setPantalla('inicio')} />
+  }
 
   return <Inicio jugador={jugador} onCrearPartida={() => setPantalla('crear')} 
-  onUnirse={() => setPantalla('unirse')} />
+  onUnirse={() => setPantalla('unirse')} onVerRanking={() => setPantalla('ranking')}/>
 }
 
 export default App

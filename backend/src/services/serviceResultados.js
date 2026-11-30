@@ -20,7 +20,52 @@ async function guardarResultado(resultado) {
         return null
     }
 }
+/*
+ * Objetivo: Convertir un resultado guardado en una fila del ranking
+ * Entrada: Documento del resultado
+ * Salida: Objeto con código, nombre de la partida, ganador, empatados, largo, temática, tipo y fecha
+ * Restricciones: Si hubo empate, ganador es null y empatados tiene los nicknames que llegaron al largo mayor
+ */
+function aFilaRanking(documento) {
+    let empatados = []
+    if (documento.empate) {
+        empatados = (documento.jugadores || [])
+            .filter((jugador) => jugador.largo === documento.largoGanador)
+            .map((jugador) => jugador.nickname)
+    }
+
+    return {
+        codigo: documento.codigo,
+        nombrePartida: documento.nombrePartida,
+        ganador: documento.empate ? null : documento.ganador,
+        empatados,
+        largo: documento.largoGanador,
+        tematica: documento.tematica,
+        tipoJuego: documento.tipoJuego,
+        fecha: documento.fecha,
+    }
+}
+
+/*
+ * Objetivo: Obtener el ranking con los ganadores de las partidas terminadas
+ * Entrada: Cantidad máxima de partidas que se devuelven
+ * Salida: Promesa con las filas del ranking, del largo mayor al menor y, si empatan, de la más reciente a la más antigua
+ * Restricciones: Si no hay base de datos, devuelve una lista vacía
+ */
+async function obtenerRanking(limite = 50) {
+    if (!hayBaseDatos()) {
+        return []
+    }
+
+    const documentos = await ResultadoBD.find()
+        .sort({ largoGanador: -1, fecha: -1 })
+        .limit(limite)
+        .lean()
+    return documentos.map(aFilaRanking)
+}
 
 module.exports = {
+    aFilaRanking,
     guardarResultado,
+    obtenerRanking,
 }
