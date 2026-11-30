@@ -380,6 +380,7 @@ module.exports = {
     listarPartidas,
     modificarConfiguracion,
     obtenerPartida,
+    programarExpiracion,
     salirDePartida,
     salirDeTodasLasPartidas,
     unirsePartida,

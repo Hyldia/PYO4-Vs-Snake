@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef} from 'react'
 import Tablero from '../components/Tablero'
 import Resultados from '../components/Resultados'
 import { cambiarDireccion, entrarSala, iniciarJuego, salirSala, socket } from '../services/socket'
@@ -50,6 +50,9 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
     const tamano = 11 * partida.cantidadJugadores
     const serpientesPorNickname = new Map((estadoJuego?.serpientes || []).map((serpiente) => [serpiente.nickname, serpiente])) 
     const [ahora, setAhora] = useState(null)
+    const [destellosComida, setDestellosComida] = useState({})
+    const estadoAnteriorRef = useRef(null)
+    const temporizadoresDestelloRef = useRef(new Map())
 
     useEffect(() => {
         const actualizarAhora = () => setAhora(Date.now())
@@ -93,16 +96,59 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
             }
         }
 
+        
         /*
-         * Objetivo: Guardar las serpientes, la comida y el veneno que manda el motor del juego
-         * Entrada: Estado del juego enviado por el servidor en cada movimiento
-         * Salida: No retorna valor; actualiza el tablero
-         * Restricciones: Solo acepta el estado de esta partida
-         */
+        * Objetivo: Actualizar el estado visual del tablero y detectar cuando una serpiente consume un alimento para mostrar un efecto temporal de destello
+        * Entrada: Estado del juego recibido desde el servidor
+        * Salida:
+                - No retorna ningún valor
+                - Actualiza el tablero y los efectos visuales de comida consumida
+        * Restricciones:
+                - Solo procesa estados correspondientes a la partida actual
+                - Los efectos visuales desaparecen automáticamente después de un corto tiempo
+                - Si llega un nuevo destello para la misma serpiente, reemplaza al anterior
+        */
         function manejarEstadoJuego(estado) {
-            if (estado.codigo === codigo) {
-                setEstadoJuego(estado)
+            if (estado.codigo !== codigo) {
+                return 
             }
+            const anterior = estadoAnteriorRef.current
+            if (anterior){
+                estado.serpientes.forEach((serpiente) => {
+                    const serpienteAnterior = anterior.serpientes.find(
+                        (anterior) => anterior.nickname === serpiente.nickname,
+                    )
+                    // Continúa únicamente si la serpiente acaba de aumentar su contador de comida
+                    if (!serpienteAnterior || serpiente.comida <= serpienteAnterior.comida) {
+                        return
+                    }
+                    const cabeza = serpiente.segmentos[0]
+                    const fruta = anterior.comida.find((item) => item.x === cabeza.x && item.y === cabeza.y,) // Busca el alimento que estaba en la posición donde la serpiente acaba de comer
+                    // Información para mostrar el efecto visual de comida consumida
+                    const destello = {
+                        id: serpiente.comida,
+                        x: cabeza.x,
+                        y: cabeza.y,
+                        color: fruta?.color || '#ff0000',
+                    }
+                    setDestellosComida((actuales) => ({...actuales, [serpiente.nickname]: destello,})) // Muestra temporalmente el efecto visual en la posición del alimento
+                    const temporizador = setTimeout(() => {
+                        setDestellosComida((actuales) => {
+                            // Evita eliminar un efecto más reciente creado para la misma serpiente
+                            if (actuales[serpiente.nickname]?.id !== destello.id) {
+                                return actuales 
+                            }
+                            const siguientes = { ...actuales }
+                            delete siguientes[serpiente.nickname]
+                            return siguientes
+                        })
+                        temporizadoresDestelloRef.current.delete(serpiente.nickname) // Elimina la referencia al temporizador cuando el efecto termina
+                    }, 400)
+                    temporizadoresDestelloRef.current.set(serpiente.nickname, temporizador) // Guarda el temporizador para poder reemplazarlo si aparece otro efecto
+                })
+            }
+            estadoAnteriorRef.current = estado
+            setEstadoJuego(estado)
         }
 
         socket.on('partidaActualizada', manejarActualizacion)
@@ -117,6 +163,8 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
             socket.off('partidaActualizada', manejarActualizacion)
             socket.off('partidaEliminada', manejarEliminacion)
             socket.off('estadoJuego', manejarEstadoJuego)
+            temporizadoresDestelloRef.current.forEach((temporizador) => clearTimeout(temporizador))
+            temporizadoresDestelloRef.current.clear()
             salirSala(codigo)
         }
     }, [partidaInicial.codigo, onVolverSala])
@@ -180,6 +228,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
                     serpientes={estadoJuego?.serpientes}
                     comida={estadoJuego?.comida}
                     venenos={estadoJuego?.venenos}
+                    destellosComida={destellosComida}
                 />
 
                 {partida.estado === 'en_tablero' && (

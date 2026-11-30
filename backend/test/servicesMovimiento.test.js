@@ -92,6 +92,7 @@ test('detiene el movimiento al desconectarse un jugador', async (t) => {
     const actual = buscarPartida(partida.codigo)
     assert.equal(actual.estado, 'esperando')
     assert.equal(actual.estadoJuego, null)
+    assert.ok(actual.expiraPartida > Date.now())
     assert.deepEqual(serpiente.cabeza, posicion)
 })
 

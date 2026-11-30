@@ -4,7 +4,7 @@ const {
     buscarPartida,
     obtenerPartidas,
 } = require('../utils/partidasActivas')
-const { cancelarExpiracion } = require('./servicesPartidas')
+const { cancelarExpiracion, programarExpiracion} = require('./servicesPartidas')
 const {detenerElementos, iniciarElementos, reponerAlimentos} = require('./servicesElementosJuego')
 const { tick } = require('../utils/logicaTablero')
 const Resultado = require('../models/Resultado')
@@ -500,12 +500,14 @@ function cancelarTemporizadores(codigo) {
 function regresarPartidaAEspera(partida, nickname) {
     cancelarTemporizadores(partida.codigo)
     partida.quitarJugador(nickname)
+    const expiraPartida = Date.now() + config.expiracionPartidaSegundos * 1000 //  Calcula el instante de expiración de la aprtida
     const cambios = {
         jugadores: partida.jugadores,
         estado: 'esperando',
         estadoJuego: null,
         cuentaRegresiva: 0,
         tiempoRestante: null,
+        expiraPartida,
         ganador: null,
         longitudes: {},
         avisoSala: `${nickname} se desconectó. Esperando a otro jugador.`,
@@ -514,6 +516,8 @@ function regresarPartidaAEspera(partida, nickname) {
     if (!partidaActualizada) {
         throw new Error(`No se pudo regresar a espera la partida ${partida.codigo}.`)
     }
+    cancelarExpiracion(partida.codigo)
+    programarExpiracion(partida.codigo, expiraPartida)
 }
 
 function desconexionJugadores(nickname) {
