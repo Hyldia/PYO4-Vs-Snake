@@ -7,6 +7,8 @@ const {
 const { cancelarExpiracion } = require('./servicesPartidas')
 const {detenerElementos, iniciarElementos, reponerAlimentos} = require('./servicesElementosJuego')
 const { tick } = require('../utils/logicaTablero')
+const Resultado = require('../models/Resultado')
+const { guardarResultado } = require('./serviceResultados')
 
 const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
@@ -141,12 +143,14 @@ function iniciarTemporizador(codigo) {
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:juego`)
         cancelarTemporizadores(codigo)
-        actualizarPartida(codigo, {
+        const finalizada = actualizarPartida(codigo, {
             tiempoRestante: 0,
             estado: 'finalizada',
             ganador: determinarGanadorPorTiempo(actual),
         })
+        registrarResultado(finalizada)
     }, 1000) // La actualización se ejecuta cada segundo para simular el cronómetro del juego
+
 
     if (typeof temporizador.unref === 'function') {
         temporizador.unref()
@@ -296,11 +300,15 @@ function iniciarMovimiento(codigo) {
 
         if (partida.tipoJuego === 'longitud') {
             const objetivo = partida.longitudObjetivo || LONGITUD_OBJETIVO
-            const ganadora = estadoJuego.serpientes.find((serpiente) => serpiente.largo >= objetivo)
-            if (ganadora) {
-                validarVictoria(codigo, { nickname: ganadora.nickname, longitud: ganadora.largo })
+            const ganadoras = estadoJuego.serpientes.filter((serpiente) => serpiente.largo >= objetivo) // Todas las que llegaron a la meta en este movimiento   // CAMBIAR
+            if (ganadoras.length === 1) {   // CAMBIAR
+                validarVictoria(codigo, { nickname: ganadoras[0].nickname, longitud: ganadoras[0].largo }) 
                 return
             }
+            if (ganadoras.length > 1) {  
+                finalizarEmpate(codigo) 
+                return
+            } 
         }
         if (eventos.some((evento) => evento.tipo === 'comio')) {
             reponerAlimentos(codigo)
@@ -319,6 +327,18 @@ function detenerMovimiento(codigo) {
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:movimiento`)
     }
+}
+/*
+ * Objetivo: Terminar la partida en empate cuando dos o más serpientes llegan a la meta en el mismo movimiento
+ * Entrada: Código de la partida
+ * Salida: Partida finalizada sin ganador
+ * Restricciones: Solo la llama el motor del juego; ningún jugador la puede pedir
+ */
+function finalizarEmpate(codigo) {
+    const finalizada = actualizarPartida(codigo, { estado: 'finalizada', ganador: null })
+    cancelarTemporizadores(codigo)
+    registrarResultado(finalizada)
+    return finalizada
 }
 
 /*
@@ -344,8 +364,42 @@ function determinarGanadorPorTiempo(partida) {
         }
     })
     
-
     return empate ? null : ganador
+}
+/*
+ * Objetivo: Armar y guardar el resultado de una partida que terminó
+ * Entrada: Partida finalizada
+ * Salida: Instancia de Resultado
+ * Restricciones:
+ *      - El largo sale de partida.longitudes, que el motor actualiza en cada movimiento
+ *      - Por ahora la comida y el veneno quedan en 0
+ *      - El guardado en la base de datos no detiene el juego
+ */
+function registrarResultado(partida) {
+    const serpientes = partida.estadoJuego?.serpientes || []
+    const jugadoresFinales = partida.jugadores.map((jugador) => {
+        const serpiente = serpientes.find((item) => item.nickname === jugador.nickname)
+        if (!serpiente) {
+            return {
+                nickname: jugador.nickname,
+                color: jugador.color,
+                largo: Number(partida.longitudes?.[jugador.nickname]) || 0,
+                comida: 0,
+                veneno: 0,
+            }
+        }
+        return {
+            nickname: jugador.nickname,
+            color: jugador.color,
+            largo: serpiente.largo,
+            comida: serpiente.comidaConsumida,
+            veneno: serpiente.venenoConsumido,
+        }
+    })
+    const resultado = new Resultado(partida, jugadoresFinales, partida.ganador)
+    actualizarPartida(partida.codigo, { resultado: { ...resultado } }) // Los jugadores reciben el resultado para la pantalla de estadísticas
+    guardarResultado(resultado)
+    return resultado
 }
 
 /*
@@ -379,6 +433,7 @@ function validarVictoria(codigo, datos = {}) {
                 ganador: nickname,
             })
             cancelarTemporizadores(codigo)
+            registrarResultado(finalizada)
             return {
                 victoria: true,
                 ganador: nickname,
@@ -394,6 +449,7 @@ function validarVictoria(codigo, datos = {}) {
             ganador,
         })
         cancelarTemporizadores(codigo)
+        registrarResultado(finalizada)
         return {
             victoria: ganador !== null,
             ganador,

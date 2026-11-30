@@ -7,7 +7,7 @@ const PARAMETROS = { celdasPerdidasPorChoque: 2 }
 
 // Estado de prueba con tablero 22x22 (2 jugadores) y las serpientes indicadas
 function estadoCon(...serpientes) {
-    return { tablero: { ancho: 22, alto: 22 }, serpientes, comida: [], veneno: [] }
+    return { tablero: { ancho: 22, alto: 22 }, serpientes, comida: [], venenos: [] }
 }
 
 // Serpiente activa con los segmentos dados (cabeza primero)

@@ -90,7 +90,7 @@ body{
 
 .opciones-juego{
     display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
     gap:16px;
     text-align:left;
 }
@@ -559,4 +559,102 @@ body{
         transform: scale(1.15);
         box-shadow: 0 0 8px #facc15;
     }
+}
+.tarjeta-resultados{
+    width:min(680px, calc(100% - 32px));
+    text-align:left;
+}
+
+.tarjeta-resultados h1{
+    text-align:center;
+}
+
+.tarjeta .ganador-resultados{
+    margin-bottom:20px;
+    color:#F8FAFC;
+    font-size:20px;
+    text-align:center;
+}
+
+.tarjeta .ganador-resultados strong{
+    color:#22C55E;
+}
+
+.datos-resultados{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:8px;
+    margin-bottom:20px;
+    padding:14px;
+    border-radius:12px;
+    background:#0F172A;
+    color:#94A3B8;
+    font-size:14px;
+}
+
+.datos-resultados strong{
+    display:block;
+    color:#F8FAFC;
+}
+
+.tabla-contenedor{
+    overflow-x:auto;
+    margin-bottom:20px;
+}
+
+.tabla-datos{
+    width:100%;
+    border-collapse:collapse;
+    color:#CBD5E1;
+    font-size:14px;
+}
+
+.tabla-datos th,
+.tabla-datos td{
+    padding:10px 12px;
+    border-bottom:1px solid rgba(203,213,225,.15);
+    text-align:left;
+}
+
+.tabla-datos th{
+    color:#22C55E;
+    font-weight:600;
+}
+
+.tabla-datos tbody tr:first-child td{
+    color:#F8FAFC;
+    font-weight:600;
+}
+
+.jugadores-juego li{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+}
+
+.nombre-jugador-juego{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.contadores-jugador{
+    display:flex;
+    gap:12px;
+    color:#94A3B8;
+    font-size:13px;
+    font-weight:400;
+}
+
+.contadores-jugador strong{
+    color:#F8FAFC;
+}
+.tarjeta-ranking{
+    width:min(760px, calc(100% - 32px));
+    text-align:left;
+}
+
+.tarjeta-ranking h1,
+.tarjeta-ranking > p{
+    text-align:center;
 }
