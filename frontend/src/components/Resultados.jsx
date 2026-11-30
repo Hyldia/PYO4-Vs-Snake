@@ -1,3 +1,6 @@
+// Clase de la medalla según el lugar
+const MEDALLAS = { 1: 'oro', 2: 'plata', 3: 'bronce' }
+
 /*
  * Objetivo: Convertir la temática guardada en texto
  * Entrada: Temática de la partida
@@ -22,16 +25,60 @@ function textoModo(resultado) {
 }
 
 /*
+ * Objetivo: Saber si un nickname es el del jugador que está viendo la pantalla
+ * Entrada: Nickname de la tabla y nickname del jugador
+ * Salida: true si son el mismo, sin importar mayúsculas
+ * Restricciones: Ninguna
+ */
+function esJugador(nickname, jugador) {
+    return nickname.toLowerCase() === jugador.toLowerCase()
+}
+
+/*
+ * Objetivo: Calcular en qué lugar quedó un jugador según su largo final
+ * Entrada: Lista de jugadores del resultado y largo del jugador
+ * Salida: Número del lugar, empezando en 1
+ * Restricciones: Si dos jugadores tienen el mismo largo, quedan en el mismo lugar
+ */
+function calcularLugar(jugadores, largo) {
+    return 1 + jugadores.filter((otro) => otro.largo > largo).length
+}
+
+/*
+ * Objetivo: Armar el mensaje con el resultado del jugador que está viendo la pantalla
+ * Entrada: Resultado de la partida y nickname del jugador
+ * Salida: Objeto con el texto y el tipo (gano, empato o perdio), o null si el jugador no aparece
+ * Restricciones: El empate solo se indica si el jugador quedó en el primer lugar
+ */
+function miResultado(resultado, jugador) {
+    const yo = resultado.jugadores.find((jugadorFinal) => esJugador(jugadorFinal.nickname, jugador))
+    if (!yo) {
+        return null
+    }
+    if (resultado.ganador && esJugador(resultado.ganador, jugador)) {
+        return { texto: '¡Ganaste!', tipo: 'gano' }
+    }
+    const lugar = calcularLugar(resultado.jugadores, yo.largo)
+    if (resultado.empate && lugar === 1) {
+        return { texto: 'Empataste en el primer lugar', tipo: 'empato' }
+    }
+    return { texto: `Quedaste en el lugar ${lugar} de ${resultado.jugadores.length}`, tipo: 'perdio' }
+}
+
+/*
  * Objetivo: Mostrar las estadísticas de una partida terminada
  * Entrada: Resultado enviado por el servidor, nickname del jugador y función para volver al inicio
- * Salida: Pantalla con el ganador, los datos de la partida y la tabla de jugadores
- * Restricciones: Los jugadores ya vienen ordenados por largo, de mayor a menor
+ * Salida: Pantalla con el mensaje del jugador, el ganador, los datos de la partida y la tabla de jugadores
+ * Restricciones: Los jugadores ya vienen ordenados por largo; los empatados comparten lugar y medalla
  */
 function Resultados({ resultado, jugador, onVolver }) {
+    const mio = miResultado(resultado, jugador) // AGREGAR
+
     return (
         <main className="contenedor">
             <section className="tarjeta tarjeta-resultados">
                 <h1>Partida finalizada</h1>
+                {mio && <p className={`mi-resultado ${mio.tipo}`}>{mio.texto}</p>}{/* AGREGAR */}
                 <p className="ganador-resultados">
                     {resultado.ganador
                         ? <>Ganó <strong>{resultado.ganador}</strong> con largo {resultado.largoGanador}</>
@@ -57,23 +104,29 @@ function Resultados({ resultado, jugador, onVolver }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {resultado.jugadores.map((jugadorFinal, indice) => (
-                                <tr key={jugadorFinal.nickname}>
-                                    <td>{indice + 1}</td>
-                                    <td>
-                                        <span className="jugador-unido">
-                                            <span className="punto-color" style={{ backgroundColor: jugadorFinal.color }} />
-                                            {jugadorFinal.nickname}
-                                            {jugadorFinal.nickname.toLowerCase() === jugador.toLowerCase() && (
-                                                <span className="etiqueta-tu">(tú)</span>
-                                            )}
-                                        </span>
-                                    </td>
-                                    <td>{jugadorFinal.largo}</td>
-                                    <td>{jugadorFinal.comida}</td>
-                                    <td>{jugadorFinal.veneno}</td>
-                                </tr>
-                            ))}
+                            {/* CAMBIAR DESDE AQUI */}
+                            {resultado.jugadores.map((jugadorFinal) => {
+                                const lugar = calcularLugar(resultado.jugadores, jugadorFinal.largo)
+                                const soyYo = esJugador(jugadorFinal.nickname, jugador)
+                                return (
+                                    <tr key={jugadorFinal.nickname} className={soyYo ? 'fila-mia' : undefined}>
+                                        <td>
+                                            <span className={`medalla ${MEDALLAS[lugar] || ''}`}>{lugar}</span>
+                                        </td>
+                                        <td>
+                                            <span className="jugador-unido">
+                                                <span className="punto-color" style={{ backgroundColor: jugadorFinal.color }} />
+                                                {jugadorFinal.nickname}
+                                                {soyYo && <span className="etiqueta-tu">(tú)</span>}
+                                            </span>
+                                        </td>
+                                        <td>{jugadorFinal.largo}</td>
+                                        <td>{jugadorFinal.comida}</td>
+                                        <td>{jugadorFinal.veneno}</td>
+                                    </tr>
+                                )
+                            })}
+                            {/* CAMBIAR HASTA AQUI */}
                         </tbody>
                     </table>
                 </div>
