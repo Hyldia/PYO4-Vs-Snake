@@ -72,13 +72,13 @@ function miResultado(resultado, jugador) {
  * Restricciones: Los jugadores ya vienen ordenados por largo; los empatados comparten lugar y medalla
  */
 function Resultados({ resultado, jugador, onVolver }) {
-    const mio = miResultado(resultado, jugador) // AGREGAR
+    const mio = miResultado(resultado, jugador)
 
     return (
         <main className="contenedor">
             <section className="tarjeta tarjeta-resultados">
                 <h1>Partida finalizada</h1>
-                {mio && <p className={`mi-resultado ${mio.tipo}`}>{mio.texto}</p>}{/* AGREGAR */}
+                {mio && <p className={`mi-resultado ${mio.tipo}`}>{mio.texto}</p>}{}
                 <p className="ganador-resultados">
                     {resultado.ganador
                         ? <>Ganó <strong>{resultado.ganador}</strong> con largo {resultado.largoGanador}</>

@@ -371,9 +371,8 @@ function determinarGanadorPorTiempo(partida) {
  * Entrada: Partida finalizada
  * Salida: Instancia de Resultado
  * Restricciones:
- *      - El largo sale de partida.longitudes, que el motor actualiza en cada movimiento
- *      - Por ahora la comida y el veneno quedan en 0
- *      - El guardado en la base de datos no detiene el juego
+ *      - El largo, la comida y el veneno salen de las serpientes del motor del juego
+ *      - Si no se encuentra la serpiente, el largo sale de partida.longitudes y los contadores quedan en 0
  */
 function registrarResultado(partida) {
     const serpientes = partida.estadoJuego?.serpientes || []
