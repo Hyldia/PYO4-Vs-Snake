@@ -71,6 +71,7 @@ function App() {
         partida={partida}
         onVolver={() => setPantalla('inicio')}
         onVolverSala = {volverASala}
+        onVerRanking={() => setPantalla('ranking')}
       />
     )
   }

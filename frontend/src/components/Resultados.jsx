@@ -71,14 +71,14 @@ function miResultado(resultado, jugador) {
  * Salida: Pantalla con el mensaje del jugador, el ganador, los datos de la partida y la tabla de jugadores
  * Restricciones: Los jugadores ya vienen ordenados por largo; los empatados comparten lugar y medalla
  */
-function Resultados({ resultado, jugador, onVolver }) {
+function Resultados({ resultado, jugador, onVolver, onVerRanking }) {
     const mio = miResultado(resultado, jugador)
 
     return (
         <main className="contenedor">
             <section className="tarjeta tarjeta-resultados">
                 <h1>Partida finalizada</h1>
-                {mio && <p className={`mi-resultado ${mio.tipo}`}>{mio.texto}</p>}{}
+                {mio && <p className={`mi-resultado ${mio.tipo}`}>{mio.texto}</p>}
                 <p className="ganador-resultados">
                     {resultado.ganador
                         ? <>Ganó <strong>{resultado.ganador}</strong> con largo {resultado.largoGanador}</>
@@ -104,7 +104,6 @@ function Resultados({ resultado, jugador, onVolver }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {/* CAMBIAR DESDE AQUI */}
                             {resultado.jugadores.map((jugadorFinal) => {
                                 const lugar = calcularLugar(resultado.jugadores, jugadorFinal.largo)
                                 const soyYo = esJugador(jugadorFinal.nickname, jugador)
@@ -126,14 +125,17 @@ function Resultados({ resultado, jugador, onVolver }) {
                                     </tr>
                                 )
                             })}
-                            {/* CAMBIAR HASTA AQUI */}
                         </tbody>
                     </table>
                 </div>
-
-                <button type="button" onClick={onVolver}>
-                    Volver al inicio
-                </button>
+                <div className="botones-resultados">
+                    <button type="button" onClick={onVolver}>
+                        Volver al inicio
+                    </button>
+                    <button type="button" className="boton-secundario" onClick={onVerRanking}>
+                        Ver ranking
+                    </button>
+                </div>
             </section>
         </main>
     )

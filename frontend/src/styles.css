@@ -739,3 +739,16 @@ body{
 .tabla-datos tr.fila-mia td{
     background:rgba(34,197,94,.12);
 }
+.botones-resultados{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.tarjeta .boton-secundario{
+    background:#334155;
+}
+
+.tarjeta .boton-secundario:hover{
+    background:#475569;
+}

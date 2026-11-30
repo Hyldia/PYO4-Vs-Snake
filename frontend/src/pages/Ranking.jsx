@@ -38,9 +38,25 @@ function textoGanador(fila) {
 }
 
 /*
+ * Objetivo: Mostrar la fecha y hora en que terminó una partida
+ * Entrada: Fecha guardada en la base de datos
+ * Salida: Texto como "30 nov, 14:32", o "--" si la fecha no es válida
+ * Restricciones: Usa la hora de la computadora del jugador
+ */
+function textoFecha(fecha) {
+    const valor = new Date(fecha)
+    if (Number.isNaN(valor.getTime())) {
+        return '--'
+    }
+    const dia = valor.toLocaleDateString('es-CR', { day: 'numeric', month: 'short' })
+    const hora = valor.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', hour12: false })
+    return `${dia}, ${hora}`
+}
+
+/*
  * Objetivo: Mostrar el ranking con los ganadores de las partidas anteriores
  * Entrada: Función para volver al inicio
- * Salida: Tabla con ganador, largo, temática, tipo y código de cada partida
+ * Salida: Tabla con ganador, largo, temática, tipo, código y fecha de cada partida
  * Restricciones: Los datos vienen de la base de datos del servidor
  */
 function Ranking({ onVolver }) {
@@ -80,6 +96,7 @@ function Ranking({ onVolver }) {
                                     <th>Temática</th>
                                     <th>Tipo</th>
                                     <th>Partida</th>
+                                    <th>Fecha</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -90,7 +107,7 @@ function Ranking({ onVolver }) {
                                         <td>{fila.largo}</td>
                                         <td>{textoTematica(fila.tematica)}</td>
                                         <td>{textoTipo(fila.tipoJuego)}</td>
-                                        <td>{fila.codigo}</td>
+                                        <td>{textoFecha(fila.fecha)}</td>
                                     </tr>
                                 ))}
                             </tbody>
