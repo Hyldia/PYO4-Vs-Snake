@@ -451,6 +451,29 @@ body{
         0 0 8px rgba(182, 255, 0, .8);
 }
 
+.celda.destello-comida {
+    position: relative;
+    z-index: 3;
+    animation: destello-comida 300ms ease-out;
+}
+
+@keyframes destello-comida {
+    0%, 100% {
+        box-shadow: inset 0 0 0 2px #fff;
+        filter: brightness(1);
+    }
+
+    35% {
+        box-shadow: inset 0 0 0 2px #fff, 0 0 14px 6px #fff;
+        filter: brightness(1.8);
+    }
+}
+
+.celda.inmovilizada {
+    outline: 1px solid #b6ff00;
+    box-shadow: 0 0 7px #b6ff00;
+}
+
 .aviso-tablero{
     position:absolute;
     inset:0;
