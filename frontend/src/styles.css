@@ -752,3 +752,30 @@ body{
 .tarjeta .boton-secundario:hover{
     background:#475569;
 }
+.filtros-ranking{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    margin-bottom:16px;
+}
+
+.tarjeta .filtro{
+    width:auto;
+    padding:8px 18px;
+    border:1px solid rgba(203,213,225,.25);
+    border-radius:999px;
+    background:#0F172A;
+    color:#CBD5E1;
+    font-size:14px;
+}
+
+.tarjeta .filtro:hover{
+    background:#1E293B;
+    border-color:#22C55E;
+}
+
+.tarjeta .filtro.activo{
+    background:#22C55E;
+    border-color:#22C55E;
+    color:#052E16;
+}
