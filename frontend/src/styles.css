@@ -690,3 +690,92 @@ body{
 .tarjeta-ranking > p{
     text-align:center;
 }
+.tarjeta .mi-resultado{
+    margin-bottom:6px;
+    font-size:26px;
+    font-weight:700;
+    text-align:center;
+}
+
+.tarjeta .mi-resultado.gano{
+    color:#22C55E;
+}
+
+.tarjeta .mi-resultado.empato{
+    color:#FACC15;
+}
+
+.tarjeta .mi-resultado.perdio{
+    color:#F8FAFC;
+}
+
+.medalla{
+    display:inline-grid;
+    place-items:center;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:#334155;
+    color:#F8FAFC;
+    font-size:13px;
+    font-weight:700;
+}
+
+.medalla.oro{
+    background:#FACC15;
+    color:#422006;
+}
+
+.medalla.plata{
+    background:#CBD5E1;
+    color:#1E293B;
+}
+
+.medalla.bronce{
+    background:#D97706;
+    color:#FFFBEB;
+}
+
+.tabla-datos tr.fila-mia td{
+    background:rgba(34,197,94,.12);
+}
+.botones-resultados{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.tarjeta .boton-secundario{
+    background:#334155;
+}
+
+.tarjeta .boton-secundario:hover{
+    background:#475569;
+}
+.filtros-ranking{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    margin-bottom:16px;
+}
+
+.tarjeta .filtro{
+    width:auto;
+    padding:8px 18px;
+    border:1px solid rgba(203,213,225,.25);
+    border-radius:999px;
+    background:#0F172A;
+    color:#CBD5E1;
+    font-size:14px;
+}
+
+.tarjeta .filtro:hover{
+    background:#1E293B;
+    border-color:#22C55E;
+}
+
+.tarjeta .filtro.activo{
+    background:#22C55E;
+    border-color:#22C55E;
+    color:#052E16;
+}

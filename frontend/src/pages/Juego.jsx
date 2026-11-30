@@ -41,7 +41,7 @@ function textoEstado(partida) {
  *      - La tecla "u" solo arranca la cuenta cuando todos están en el tablero
  *      - Las flechas solo se envían mientras se está jugando
  */
-function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
+function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala, onVerRanking }) {
     const [partida, setPartida] = useState(partidaInicial)
     const [estadoJuego, setEstadoJuego] = useState(null)
     const [cancelada, setCancelada] = useState(false)
@@ -65,6 +65,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
     // Al abrir la pantalla se entra a la sala de la partida para recibir sus cambios
     useEffect(() => {
         const codigo = partidaInicial.codigo
+        const temporizadoresDestello = temporizadoresDestelloRef.current // Mapa de temporizadores del destello, para limpiarlos al salir
 
         /*
          * Objetivo: Guardar la versión más reciente de la partida
@@ -163,8 +164,8 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
             socket.off('partidaActualizada', manejarActualizacion)
             socket.off('partidaEliminada', manejarEliminacion)
             socket.off('estadoJuego', manejarEstadoJuego)
-            temporizadoresDestelloRef.current.forEach((temporizador) => clearTimeout(temporizador))
-            temporizadoresDestelloRef.current.clear()
+            temporizadoresDestello.forEach((temporizador) => clearTimeout(temporizador))
+            temporizadoresDestello.clear()
             salirSala(codigo)
         }
     }, [partidaInicial.codigo, onVolverSala])
@@ -217,7 +218,7 @@ function Juego({ jugador, partida: partidaInicial, onVolver, onVolverSala }) {
         )
     }
     if (partida.estado === 'finalizada' && partida.resultado) {
-        return <Resultados resultado={partida.resultado} jugador={jugador} onVolver={onVolver} />
+        return <Resultados resultado={partida.resultado} jugador={jugador} onVolver={onVolver} onVerRanking={onVerRanking}/>
     }
 
     return (
