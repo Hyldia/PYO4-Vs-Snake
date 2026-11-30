@@ -300,8 +300,8 @@ function iniciarMovimiento(codigo) {
 
         if (partida.tipoJuego === 'longitud') {
             const objetivo = partida.longitudObjetivo || LONGITUD_OBJETIVO
-            const ganadoras = estadoJuego.serpientes.filter((serpiente) => serpiente.largo >= objetivo) // Todas las que llegaron a la meta en este movimiento   // CAMBIAR
-            if (ganadoras.length === 1) {   // CAMBIAR
+            const ganadoras = estadoJuego.serpientes.filter((serpiente) => serpiente.largo >= objetivo) 
+            if (ganadoras.length === 1) { 
                 validarVictoria(codigo, { nickname: ganadoras[0].nickname, longitud: ganadoras[0].largo }) 
                 return
             }
