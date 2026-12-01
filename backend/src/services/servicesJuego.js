@@ -531,14 +531,13 @@ function desconexionJugadores(nickname) {
     }
 }
 
-/*
- * Objetivo: Pasar la partida al tablero cuando un jugador presiona "Entrar"
+ /* Objetivo: Pasar la partida al tablero cuando el anfitrión presiona "Entrar"
  * Entrada: Código de la partida y nickname del jugador que presionó el botón
  * Salida: Partida actualizada en estado 'en_tablero'
  * Restricciones:
- *      - Solo un jugador de la partida puede entrar
+ *      - Solo el anfitrión de la partida puede entrar
  *      - La partida debe estar llena
- *      - Si otro jugador ya presionó "Entrar", no cambia nada
+ *      - Si ya se entró al tablero, no cambia nada
  */
 function entrarAlTablero(codigo, nickname) {
     const partida = obtenerPartidaActiva(codigo)
@@ -546,8 +545,11 @@ function entrarAlTablero(codigo, nickname) {
     if (!partida.buscarJugador(nickname)) {
         throw new ErrorJuego('No eres jugador de esta partida.', 403)
     }
+    if (!partida.esAnfitrion(nickname)) {
+        throw new ErrorJuego('Solo el anfitrión puede entrar al tablero.', 403)
+    }
     if (partida.estado !== 'esperando') {
-        return partida // Otro jugador ya presionó "Entrar"
+        return partida // Ya se entró al tablero
     }
     if (!partida.estaLlena()) {
         throw new ErrorJuego('No hay suficientes jugadores para entrar al tablero.', 400)

@@ -4,11 +4,11 @@ import { calcularSegundosRestantes, formatearTiempo } from '../utils/tiempo'
 
 /*
 * Objetivo: Mostrar la sala de espera de una partida con sus cambios en tiempo real
- * Entrada: Partida inicial, función para volver al inicio y función para pasar al tablero
+ * Entrada: Partida inicial, nickname del jugador, función para volver al inicio y función para pasar al tablero
  * Salida: Pantalla con los jugadores, sus colores y el botón Entrar
- * Restricciones: Entrar se habilita cuando la partida está llena; si la partida se elimina se muestra un aviso
+ * Restricciones: Solo el anfitrión ve el botón Entrar y se habilita cuando la partida está llena; si la partida se elimina se muestra un aviso
 */
-function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
+function SalaEspera({ partida: partidaInicial, jugador, onVolver, onEntrar }) {
     const [partida, setPartida] = useState(partidaInicial)
     const [cancelada, setCancelada] = useState(false)
     const [error, setError] = useState('')
@@ -16,6 +16,7 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
     const jugadores = partida.jugadores || []
     const espaciosLibres = Math.max(partida.cantidadJugadores - jugadores.length, 0)
     const llena = jugadores.length >= partida.cantidadJugadores
+    const esAnfitrion = jugador.toLowerCase() === partida.anfitrion.toLowerCase()
     const [ahora, setAhora] = useState(null)
     const [motivoCancelacion, setMotivoCancelacion] = useState(null)
 
@@ -162,21 +163,29 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
                         ))}
                     </ul>
                 </section>
-
                 <section className="contador-sala" aria-label="Contador de inicio">
                     {partida.estado === 'esperando' && (
                         <>
                             <p>{llena ? 'La partida está completa' : 'La partida está esperando jugadores'}</p>
                             <strong>{formatearTiempo(segundosRestantes)}</strong>
+                            {!esAnfitrion && (
+                                <span>
+                                    {llena
+                                        ? 'Esperando a que el anfitrión entre al tablero'
+                                        : 'El anfitrión podrá entrar cuando la sala esté llena'}
+                                </span>
+                            )}
                         </>
                     )}
                     {error && <span className="error-autenticacion" role="alert">{error}</span>}
                 </section>
-
-                <button type="button" onClick={handleEntrar} disabled={!llena || entrando}>
-                    {entrando ? 'Entrando...' : 'Entrar'}
-                </button>
+                {esAnfitrion && (
+                    <button type="button" onClick={handleEntrar} disabled={!llena || entrando}>
+                        {entrando ? 'Entrando...' : 'Entrar'}
+                    </button>
+                )}
             </section>
+
         </main>
     )
 }
