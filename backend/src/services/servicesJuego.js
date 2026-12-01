@@ -496,11 +496,27 @@ function cancelarTemporizadores(codigo) {
     detenerElementos(codigo)    
 }
 
+/*
+ * Objetivo: Regresar a la sala de espera una partida en juego cuando un jugador se desconecta
+ * Entrada: Partida y nickname del jugador que se desconectó
+ * Salida: No retorna ningún valor; la partida queda en espera sin ese jugador
+ * Restricciones:
+ *      - Si el que se desconectó era el anfitrión, el primer jugador que queda pasa a ser el anfitrión
+ *      - La sala vuelve a tener su tiempo de espera completo
+ */
 function regresarPartidaAEspera(partida, nickname) {
     cancelarTemporizadores(partida.codigo)
+    const eraAnfitrion = partida.esAnfitrion(nickname)
     partida.quitarJugador(nickname)
+    let anfitrion = partida.anfitrion
+    let avisoSala = `${nickname} se desconectó. Esperando a otro jugador.`
+    if (eraAnfitrion && partida.jugadores.length > 0) {
+        anfitrion = partida.jugadores[0].nickname // El primer jugador que queda pasa a ser el anfitrión
+        avisoSala = `${nickname} (anfitrión) se desconectó. Ahora ${anfitrion} es el anfitrión.`
+    }
     const expiraPartida = Date.now() + config.expiracionPartidaSegundos * 1000 //  Calcula el instante de expiración de la aprtida
     const cambios = {
+        anfitrion,
         jugadores: partida.jugadores,
         estado: 'esperando',
         estadoJuego: null,
@@ -509,7 +525,7 @@ function regresarPartidaAEspera(partida, nickname) {
         expiraPartida,
         ganador: null,
         longitudes: {},
-        avisoSala: `${nickname} se desconectó. Esperando a otro jugador.`,
+        avisoSala,
     }
     const partidaActualizada = actualizarPartida(partida.codigo, cambios)
     if (!partidaActualizada) {
@@ -519,6 +535,12 @@ function regresarPartidaAEspera(partida, nickname) {
     programarExpiracion(partida.codigo, expiraPartida)
 }
 
+/*
+ * Objetivo: Atender la desconexión de un jugador en las partidas que están en juego
+ * Entrada: Nickname del jugador que se desconectó
+ * Salida: No retorna ningún valor
+ * Restricciones: Solo afecta las partidas activas (en tablero, cuenta regresiva o jugando) donde estaba el jugador
+ */
 function desconexionJugadores(nickname) {
     const partidas = obtenerPartidas()
     for (const partida of partidas) {
