@@ -932,3 +932,63 @@ body{
     border-color:#22C55E;
     color:#052E16;
 }
+.sala-activa{
+    width:min(900px, calc(100% - 32px));
+    padding:28px 40px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    column-gap:24px;
+    align-items:start;
+}
+
+.sala-activa > *{
+    grid-column:1 / -1;
+}
+
+.sala-activa .boton-volver{
+    justify-self:start;
+}
+
+.sala-activa .nombre-partida{
+    margin:4px 0 16px;
+}
+
+.sala-activa .datos-resultados{
+    margin-bottom:16px;
+}
+
+.sala-activa .codigo-partida{
+    grid-column:1;
+}
+
+.sala-activa .lista-jugadores{
+    grid-column:2;
+    grid-row:span 2;
+    margin-top:0;
+}
+
+.sala-activa .contador-sala{
+    grid-column:1;
+    margin:16px 0 0;
+}
+
+.sala-activa > button:not(.boton-volver){
+    margin-top:20px;
+}
+
+@media (max-width:760px){
+    .sala-activa{
+        grid-template-columns:1fr;
+    }
+
+    .sala-activa .codigo-partida,
+    .sala-activa .lista-jugadores,
+    .sala-activa .contador-sala{
+        grid-column:1;
+        grid-row:auto;
+    }
+
+    .sala-activa .lista-jugadores{
+        margin-top:24px;
+    }
+}
