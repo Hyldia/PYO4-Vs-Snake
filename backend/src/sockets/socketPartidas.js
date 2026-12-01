@@ -1,6 +1,6 @@
 const config = require('../utils/configuracion')
 const { autenticarNickname, desconectarNickname } = require('../services/servicesAutenticacion')
-const { ErrorJuego, entrarAlTablero, iniciarPartida } = require('../services/servicesJuego')
+const { ErrorJuego, entrarAlTablero, iniciarPartida, desconexionJugadores, cambiarDireccion } = require('../services/servicesJuego')
 const {
     ErrorPartida,
     listarPartidas,
@@ -148,9 +148,24 @@ function manejarConexion(socket) {
             .then((partida) => responder(callback, { partida }))
             .catch((error) => responder(callback, { error: mensajeError(error, 'No se pudo iniciar la partida.') }))
     })
+    
+    // El jugador manda su dirección con las flechas: { codigo, direccion }
+    socket.on('cambiarDireccion', (datos, callback) => {
+        try {
+            const aceptada = cambiarDireccion(datos?.codigo, socket.data.nickname, datos?.direccion)
+            responder(callback, { aceptada })
+        } catch (error) {
+            responder(callback, { error: mensajeError(error, 'No se pudo cambiar la dirección.') })
+        }
+    })
 
     // Al cerrar la pestaña: sale de las partidas en espera y se libera el nickname
     socket.on('disconnect', () => {
+        try{
+            desconexionJugadores(socket.data.nickname)
+        }catch (error){
+            console.error('No se pudo regresar la partida a espera tras la desconexión:', error)
+        }
         salirDeTodasLasPartidas(socket.data.nickname)
         desconectarNickname(socket.data.nickname)
     })
@@ -167,8 +182,12 @@ function configurarSockets(io) {
         // Se avisa solo a los jugadores de la sala de esa partida
         if (tipo === 'actualizada') {
             io.to(nombreSala(datos.codigo)).emit('partidaActualizada', datos)
+            // Si la partida tiene un estado de juego activo se manda el tablero actualizado con los jugadores
+            if (datos.estadoJuego){
+                io.to(nombreSala(datos.codigo)).emit('estadoJuego', {codigo: datos.codigo, ...datos.estadoJuego,})
+            }
         } else {
-            io.to(nombreSala(datos)).emit('partidaEliminada', datos)
+            io.to(nombreSala(datos.codigo)).emit('partidaEliminada', datos)
         }
         // Quienes están en la pantalla de unirse reciben la lista actualizada
         io.to(SALA_LISTA).emit('listaPartidas', listarPartidas())

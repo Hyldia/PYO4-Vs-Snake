@@ -1,26 +1,30 @@
-function Inicio({ jugador, onCrearPartida, onUnirse }) {
+/*
+ * Objetivo: Mostrar el menú principal del jugador
+ * Entrada: Nickname del jugador y funciones para crear partida, unirse o ver el ranking
+ * Salida: Menú con las tres opciones del juego
+ * Restricciones: El jugador ya debe haber ingresado su nickname
+ */
+function Inicio({ jugador, onCrearPartida, onUnirse, onVerRanking }) {
     return (
         <main className="contenedor">
             <section className="tarjeta inicio">
-                <h1>¡Bienvenido, {jugador}!</h1>
-                <p>¿Qué quieres hacer?</p>
+                <p className="saludo">Jugador: <strong>{jugador}</strong></p>
+                <h1>VS SNAKE</h1>
 
-                <div className="opciones-juego">
-                    <article className="opcion-juego">
-                        <h2>Crear partida</h2>
-                        <p>Inicia una nueva partida y espera a tus amigos.</p>
-                        <button type="button" onClick={onCrearPartida}>
-                            Crear partida
-                        </button>
-                    </article>
-                    <article className="opcion-juego">
-                        <h2>Unirse a una partida</h2>
-                        <p>Entra a una partida creada por otro jugador.</p>
-                        <button type="button" onClick={onUnirse}>
-                            Unirse a una partida
-                        </button>
-                    </article>
-                </div>
+                <nav className="menu-inicio">
+                    <button type="button" className="boton-menu" onClick={onCrearPartida}>
+                        <span className="boton-menu-titulo">Crear partida</span>
+                        <span className="boton-menu-texto">Elige el modo y espera a los demás</span>
+                    </button>
+                    <button type="button" className="boton-menu" onClick={onUnirse}>
+                        <span className="boton-menu-titulo">Unirse</span>
+                        <span className="boton-menu-texto">Busca una partida abierta</span>
+                    </button>
+                    <button type="button" className="boton-menu secundario" onClick={onVerRanking}>
+                        <span className="boton-menu-titulo">Ranking</span>
+                        <span className="boton-menu-texto">Ganadores de partidas anteriores</span>
+                    </button>
+                </nav>
             </section>
         </main>
     )

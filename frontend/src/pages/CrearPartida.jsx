@@ -61,7 +61,7 @@ function CrearPartida({ jugador, onVolver, onPartidaCreada }) {
 
     return (
         <main className="contenedor">
-            <section className="tarjeta tarjeta-crear">
+            <section className="tarjeta tarjeta-crear crear-partida">
                 <button className="boton-volver" type="button" onClick={onVolver}>
                     Volver
                 </button>

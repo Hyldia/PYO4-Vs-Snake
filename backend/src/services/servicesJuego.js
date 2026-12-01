@@ -2,13 +2,23 @@ const config = require('../utils/configuracion')
 const {
     actualizarPartida,
     buscarPartida,
+    obtenerPartidas,
 } = require('../utils/partidasActivas')
-const { cancelarExpiracion } = require('./servicesPartidas')
+const { cancelarExpiracion, programarExpiracion} = require('./servicesPartidas')
+const {detenerElementos, iniciarElementos, reponerAlimentos} = require('./servicesElementosJuego')
+const { tick } = require('../utils/logicaTablero')
+const Resultado = require('../models/Resultado')
+const { guardarResultado } = require('./serviceResultados')
 
 const CUENTA_REGRESIVA_SEGUNDOS = config.cuentaRegresivaSegundos
 const DURACION_JUEGO_SEGUNDOS = config.duracionPorDefectoSegundos
 const LONGITUD_OBJETIVO = config.longitudObjetivoPorDefecto
+const INTERVALO_MOVIMIENTO_MS = Math.round(1000 / config.movimientosPorSegundo)
 const temporizadoresJuego = new Map()
+const DURACION_AVISO_PERDIDA_MS = 500
+const tiempoInmovil = new Map()
+const tiempoPenalizacionPendiente = new Map()
+const ESTADOS_JUEGO_ACTIVO = new Set(['en_tablero', 'cuenta_regresiva', 'jugando',])
 
 /*
  * Objetivo: Representar un error ocurrido durante el control del juego.
@@ -56,6 +66,7 @@ function iniciarCuentaRegresiva(codigo, segundos = CUENTA_REGRESIVA_SEGUNDOS) {
     actualizarPartida(codigo, { // La partida esta en la fase previa al inico del juego
         estado: 'cuenta_regresiva',
         cuentaRegresiva: restante,
+        expiraPartida: null,
     })
 
     if (restante === 0) {
@@ -119,6 +130,7 @@ function iniciarTemporizador(codigo) {
         if (!actual || actual.estado === 'finalizada') {
             clearInterval(temporizador)
             temporizadoresJuego.delete(`${codigo}:juego`)
+            detenerElementos(codigo)
             return
         }
 
@@ -130,18 +142,203 @@ function iniciarTemporizador(codigo) {
 
         clearInterval(temporizador)
         temporizadoresJuego.delete(`${codigo}:juego`)
-        actualizarPartida(codigo, {
+        cancelarTemporizadores(codigo)
+        const finalizada = actualizarPartida(codigo, {
             tiempoRestante: 0,
             estado: 'finalizada',
             ganador: determinarGanadorPorTiempo(actual),
         })
+        registrarResultado(finalizada)
     }, 1000) // La actualización se ejecuta cada segundo para simular el cronómetro del juego
+
 
     if (typeof temporizador.unref === 'function') {
         temporizador.unref()
     }
     temporizadoresJuego.set(`${codigo}:juego`, temporizador) // Guarda la referencia del cronómetro para poder detenerlo despues
     return buscarPartida(codigo)
+}
+
+/*
+ * Objetivo: Aplicar la dirección que pidió un jugador a su serpiente
+ * Entrada: Código de la partida, nickname del jugador y dirección ('up', 'down', 'left', 'right')
+ * Salida: true si la serpiente aceptó la dirección; false si se ignoró
+ * Restricciones: La partida debe estar jugando, el jugador debe pertenecer a ella y
+ *                su serpiente debe existir en el estado del juego
+ */
+function cambiarDireccion(codigo, nickname, direccion) {
+    const partida = obtenerPartidaActiva(codigo)
+    if (partida.estado !== 'jugando') {
+        throw new ErrorJuego('La partida no está en juego.', 409)
+    }
+    const jugador = partida.buscarJugador(nickname)
+    if (!jugador) {
+        throw new ErrorJuego('No perteneces a esta partida.', 403)
+    }
+    const serpiente = partida.estadoJuego?.serpientes.find((s) => s.nickname === jugador.nickname)
+    if (!serpiente) {
+        throw new ErrorJuego('No se encontró tu serpiente.', 404)
+    }
+    const aceptada = serpiente.cambiarDireccion(direccion)
+    if (aceptada) {
+        actualizarPartida(codigo, { estadoJuego: partida.estadoJuego })
+    }
+    return aceptada
+}
+
+/*
+ * Objetivo: Reanudar el movimiento de una serpiente después consumir un veneno
+ * Entrada:
+        - codigo: Código de la partida
+        - nickname: Jugador cuya serpiente debe recuperar el movimiento
+ * Salida: No retorna ningún valor.
+ * Restricciones:
+        - La partida debe seguir activa.
+        - La serpiente debe encontrarse inmovilizada.
+        - Solo puede existir un temporizador de reactivación por serpiente.
+ */
+function reanudarMovimiento(codigo, nickname) {
+    const clave = `${codigo}:${nickname}`
+    const temporizadorAnterior = tiempoInmovil.get(clave) // obtiene el temporizador anterior asociado a la inmovilización del jugador
+    if (temporizadorAnterior) {
+        clearTimeout(temporizadorAnterior) // Evita qeu existan varios temporizadores activos para la misma serpiente
+    }
+    const temporizador = setTimeout(() => {
+        tiempoInmovil.delete(clave)
+        const partida = buscarPartida(codigo)
+        if (!partida || partida.estado !== 'jugando' || !partida.estadoJuego) {
+            return
+        }
+        const serpiente = partida.estadoJuego.serpientes.find((item) => item.nickname === nickname,) // Busca la serpiente que debe recuperar el movimiento
+        if (!serpiente || !serpiente.reanudar()) {
+            return
+        }
+        actualizarPartida(codigo, { estadoJuego: partida.estadoJuego })
+    }, config.segundosInmovilPorVeneno * 1000) // Tiempo de inmovilización de una serpiente despues del veneno
+    if (typeof temporizador.unref === 'function') {
+        temporizador.unref()
+    }
+    tiempoInmovil.set(clave, temporizador)
+}
+
+/*
+ * Objetivo: Aplicar una penalización resaltada para que el jugador pueda ver los segmentos que va a perder antes de eliminarlos
+ * Entrada:
+        - Codigo de la partida
+        - Información de la penalización aplicada a la serpiente
+ * Salida: No retorna ningún valor
+ * Restricciones:
+        - La partida debe seguir en estado "jugando"
+        - La serpiente debe existir en el estado actual del juego
+        - Solo puede existir una penalización pendiente por jugador
+ */
+function programarPenalizacion(codigo, evento) {
+    const clave = `${codigo}:${evento.nickname}`
+    const temporizadorAnterior = tiempoPenalizacionPendiente.get(clave)
+
+    if (temporizadorAnterior) {
+        clearTimeout(temporizadorAnterior) // Evita que un jugador acumule varias penalizaciones pendientes
+    }
+    const temporizador = setTimeout(() => {
+        tiempoPenalizacionPendiente.delete(clave) // Elimina el registro de la penalización una vez ejecutada
+        const partida = buscarPartida(codigo)
+        if (!partida || partida.estado !== 'jugando' || !partida.estadoJuego) {
+            return
+        }
+        // Busca la serpiente afectada por la penalización
+        const serpiente = partida.estadoJuego.serpientes.find(
+            (item) => item.nickname === evento.nickname,
+        )
+        if (!serpiente) {
+            return
+        }
+        serpiente.penalizar(evento.celdasPerdidas) // Elimina definitivamente los segmentos marcados
+        if (evento.tipo === 'envenenada') { // El veneno además de reducir longitud deja inmóvil a la serpiente
+            serpiente.inmovilizar()
+        }
+        const longitudes = {} // Recalcula la longitud actual de todas las serpientes para sincronizar las estadísticas de la partida
+        partida.estadoJuego.serpientes.forEach((item) => {
+            longitudes[item.nickname] = item.largo
+        })
+        actualizarPartida(codigo, {
+            estadoJuego: partida.estadoJuego,
+            longitudes,
+        })
+        // Programa la recuperación del movimiento después del castigo por veneno
+        if (evento.tipo === 'envenenada') {
+            reanudarMovimiento(codigo, evento.nickname)
+        }
+    }, DURACION_AVISO_PERDIDA_MS)
+
+    if (typeof temporizador.unref === 'function') {
+        temporizador.unref()
+    }
+    tiempoPenalizacionPendiente.set(clave, temporizador)
+}
+
+/*
+ * Ejecuta el movimiento periódico y registra las longitudes de los jugadores.
+ */
+function iniciarMovimiento(codigo) {
+    detenerMovimiento(codigo)
+    const temporizador = setInterval(() => {
+        const partida = buscarPartida(codigo)
+        if (!partida || partida.estado !== 'jugando' || !partida.estadoJuego) {
+            detenerMovimiento(codigo)
+            return
+        }
+
+        const { estadoJuego } = partida
+        const eventos = tick(estadoJuego, { celdasPerdidasPorChoque: config.celdasPerdidasPorChoque })
+        const longitudes = {}
+        estadoJuego.serpientes.forEach((serpiente) => {
+            longitudes[serpiente.nickname] = serpiente.largo
+        })
+        actualizarPartida(codigo, { estadoJuego, longitudes })
+        eventos.filter((evento) => evento.tipo === 'choque' || evento.tipo === 'envenenada') // Busca los eventos que dicen que una serpiente consumióoun veneno o chocó
+                .forEach((evento) => programarPenalizacion(codigo, evento)) // Programa la reactivación del movimiento para cada serpiente afectada
+
+        if (partida.tipoJuego === 'longitud') {
+            const objetivo = partida.longitudObjetivo || LONGITUD_OBJETIVO
+            const ganadoras = estadoJuego.serpientes.filter((serpiente) => serpiente.largo >= objetivo) // Todas las que llegaron a la meta en este movimiento
+            if (ganadoras.length === 1) {
+                validarVictoria(codigo, { nickname: ganadoras[0].nickname, longitud: ganadoras[0].largo }) 
+                return
+            }
+            if (ganadoras.length > 1) {  
+                finalizarEmpate(codigo) 
+                return
+            } 
+        }
+        if (eventos.some((evento) => evento.tipo === 'comio')) {
+            reponerAlimentos(codigo)
+        }
+    }, INTERVALO_MOVIMIENTO_MS)
+
+    if (typeof temporizador.unref === 'function') {
+        temporizador.unref()
+    }
+    temporizadoresJuego.set(`${codigo}:movimiento`, temporizador)
+}
+
+function detenerMovimiento(codigo) {
+    const temporizador = temporizadoresJuego.get(`${codigo}:movimiento`)
+    if (temporizador) {
+        clearInterval(temporizador)
+        temporizadoresJuego.delete(`${codigo}:movimiento`)
+    }
+}
+/*
+ * Objetivo: Terminar la partida en empate cuando dos o más serpientes llegan a la meta en el mismo movimiento
+ * Entrada: Código de la partida
+ * Salida: Partida finalizada sin ganador
+ * Restricciones: Solo la llama el motor del juego; ningún jugador la puede pedir
+ */
+function finalizarEmpate(codigo) {
+    const finalizada = actualizarPartida(codigo, { estado: 'finalizada', ganador: null })
+    cancelarTemporizadores(codigo)
+    registrarResultado(finalizada)
+    return finalizada
 }
 
 /*
@@ -167,8 +364,41 @@ function determinarGanadorPorTiempo(partida) {
         }
     })
     
-
     return empate ? null : ganador
+}
+/*
+ * Objetivo: Armar y guardar el resultado de una partida que terminó
+ * Entrada: Partida finalizada
+ * Salida: Instancia de Resultado
+ * Restricciones:
+ *      - El largo, la comida y el veneno salen de las serpientes del motor del juego
+ *      - Si no se encuentra la serpiente, el largo sale de partida.longitudes y los contadores quedan en 0
+ */
+function registrarResultado(partida) {
+    const serpientes = partida.estadoJuego?.serpientes || []
+    const jugadoresFinales = partida.jugadores.map((jugador) => {
+        const serpiente = serpientes.find((item) => item.nickname === jugador.nickname)
+        if (!serpiente) {
+            return {
+                nickname: jugador.nickname,
+                color: jugador.color,
+                largo: Number(partida.longitudes?.[jugador.nickname]) || 0,
+                comida: 0,
+                veneno: 0,
+            }
+        }
+        return {
+            nickname: jugador.nickname,
+            color: jugador.color,
+            largo: serpiente.largo,
+            comida: serpiente.comidaConsumida,
+            veneno: serpiente.venenoConsumido,
+        }
+    })
+    const resultado = new Resultado(partida, jugadoresFinales, partida.ganador)
+    actualizarPartida(partida.codigo, { resultado: { ...resultado } }) // Los jugadores reciben el resultado para la pantalla de estadísticas
+    guardarResultado(resultado)
+    return resultado
 }
 
 /*
@@ -202,6 +432,7 @@ function validarVictoria(codigo, datos = {}) {
                 ganador: nickname,
             })
             cancelarTemporizadores(codigo)
+            registrarResultado(finalizada)
             return {
                 victoria: true,
                 ganador: nickname,
@@ -217,6 +448,7 @@ function validarVictoria(codigo, datos = {}) {
             ganador,
         })
         cancelarTemporizadores(codigo)
+        registrarResultado(finalizada)
         return {
             victoria: ganador !== null,
             ganador,
@@ -236,16 +468,67 @@ function validarVictoria(codigo, datos = {}) {
  * Objetivo: Cancelar los temporizadores asociados a una partida.
  * Entrada: Codigo de la partida.
  * Salida: No retorna ningun valor.
- * Restricciones: Cancela la cuenta regresiva y el cronometro del juego.
+ * Restricciones: Cancela la cuenta regresiva, el cronometro y el movimiento del juego.
  */
 function cancelarTemporizadores(codigo) {
-    [`${codigo}:cuenta`, `${codigo}:juego`].forEach((clave) => {
+    [`${codigo}:cuenta`, `${codigo}:juego`, `${codigo}:movimiento`].forEach((clave) => {
         const temporizador = temporizadoresJuego.get(clave)
         if (temporizador) {
             clearInterval(temporizador)
             temporizadoresJuego.delete(clave)
         }
     })
+    // Elimina los temporizadores asociados a la inmovilización de una serpiente
+    const prefijo = `${codigo}:`
+    for (const [clave, temporizador] of tiempoInmovil) {
+        if (clave.startsWith(prefijo)) {
+            clearTimeout(temporizador)
+            tiempoInmovil.delete(clave)
+        }
+    }
+    // Elimina los avisos pendientes de pérdida de segmentos
+    for (const [clave, temporizador] of tiempoPenalizacionPendiente) {
+        if (clave.startsWith(prefijo)) {
+            clearTimeout(temporizador)
+            tiempoPenalizacionPendiente.delete(clave)
+        }
+    }
+    detenerElementos(codigo)    
+}
+
+function regresarPartidaAEspera(partida, nickname) {
+    cancelarTemporizadores(partida.codigo)
+    partida.quitarJugador(nickname)
+    const expiraPartida = Date.now() + config.expiracionPartidaSegundos * 1000 //  Calcula el instante de expiración de la aprtida
+    const cambios = {
+        jugadores: partida.jugadores,
+        estado: 'esperando',
+        estadoJuego: null,
+        cuentaRegresiva: 0,
+        tiempoRestante: null,
+        expiraPartida,
+        ganador: null,
+        longitudes: {},
+        avisoSala: `${nickname} se desconectó. Esperando a otro jugador.`,
+    }
+    const partidaActualizada = actualizarPartida(partida.codigo, cambios)
+    if (!partidaActualizada) {
+        throw new Error(`No se pudo regresar a espera la partida ${partida.codigo}.`)
+    }
+    cancelarExpiracion(partida.codigo)
+    programarExpiracion(partida.codigo, expiraPartida)
+}
+
+function desconexionJugadores(nickname) {
+    const partidas = obtenerPartidas()
+    for (const partida of partidas) {
+        const jugadorParticipaba = Boolean(partida.buscarJugador(nickname))
+        const juegoEstabaActivo = ESTADOS_JUEGO_ACTIVO.has(partida.estado)
+        if (!jugadorParticipaba || !juegoEstabaActivo) {
+            continue
+        }
+        regresarPartidaAEspera(partida, nickname)
+    }
 }
 
 /*
@@ -295,6 +578,8 @@ async function iniciarPartida(codigo, nickname) {
     cancelarExpiracion(partida.codigo) // Cancela la expiración de la partida al iniciar el juego
 
     const iniciando = await iniciarCuentaRegresiva(codigo) // Aquí arranca el motor del juego
+    iniciarElementos(codigo)
+    iniciarMovimiento(codigo)
     if (iniciando.tipoJuego === 'tiempo') {
         iniciarTemporizador(codigo)
     }
@@ -303,7 +588,9 @@ async function iniciarPartida(codigo, nickname) {
 
 module.exports = {
     ErrorJuego,
+    cambiarDireccion,
     entrarAlTablero,
     iniciarPartida,
+    desconexionJugadores,
     validarVictoria,
 }

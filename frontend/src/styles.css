@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 *{
     margin:0;
@@ -16,20 +16,25 @@ body{
     display:flex;
     justify-content:center;
     align-items:center;
+    background:#0F172A url('/imagenes/fondo-snake.svg') center / cover no-repeat;
 }
 
 .tarjeta{
     width:420px;
     background:#1E293B;
     padding:40px;
-    border-radius:20px;
+    border:2px solid #334155;
+    border-radius:8px;
     text-align:center;
-    box-shadow:0 0 20px rgba(34,197,94,.3);
+    box-shadow:0 8px 0 #020617;
 }
 
 .tarjeta h1{
     color:#22C55E;
-    margin-bottom:10px;
+    margin-bottom:14px;
+    font-family:'Press Start 2P', monospace;
+    font-size:20px;
+    line-height:1.5;
 }
 
 .marca{
@@ -51,26 +56,48 @@ body{
 
 .tarjeta input:not([type="radio"]){
     width:100%;
-    padding:12px;
-    border:none;
-    border-radius:10px;
+    padding:12px 14px;
+    border:2px solid #334155;
+    border-radius:6px;
     margin-bottom:20px;
+    background:#0F172A;
+    color:#F8FAFC;
+    font-size:15px;
+}
+
+.tarjeta input:not([type="radio"])::placeholder{
+    color:#64748B;
+}
+
+.tarjeta input:not([type="radio"]):focus{
+    outline:none;
+    border-color:#22C55E;
 }
 
 .tarjeta button{
     width:100%;
-    padding:12px;
+    padding:14px 12px;
     border:none;
-    border-radius:10px;
+    border-radius:6px;
     background:#22C55E;
-    color:white;
-    font-size:16px;
-    font-weight:600;
+    color:#052E16;
+    font-family:'Press Start 2P', monospace;
+    font-size:12px;
+    font-weight:400;
+    letter-spacing:1px;
+    text-transform:uppercase;
     cursor:pointer;
+    box-shadow:0 5px 0 #15803D;
+    transition:transform .08s, box-shadow .08s;
 }
 
 .tarjeta button:hover{
-    background:#16A34A;
+    background:#4ADE80;
+}
+
+.tarjeta button:active{
+    transform:translateY(5px);
+    box-shadow:0 0 0 #15803D;
 }
 
 .tarjeta button:disabled{
@@ -85,35 +112,92 @@ body{
 }
 
 .inicio{
-    width:min(720px, calc(100% - 32px));
+    width:min(460px, calc(100% - 32px));
 }
 
-.opciones-juego{
+.tarjeta-entrada h1,
+.inicio h1{
+    font-size:30px;
+}
+
+.serpiente-logo{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    margin-bottom:22px;
+}
+
+.serpiente-logo span{
+    width:18px;
+    height:18px;
+    border-radius:3px;
+    background:#16A34A;
+}
+
+.serpiente-logo span:nth-child(even){
+    background:#22C55E;
+}
+
+.serpiente-logo .cabeza{
+    background:#4ADE80;
+    box-shadow:inset 0 0 0 2px rgba(248,250,252,.6);
+}
+
+.serpiente-logo span.manzana{
+    margin-left:18px;
+    background:#EF4444;
+    border-radius:50%;
+}
+
+.tarjeta .saludo{
+    margin-bottom:10px;
+    color:#94A3B8;
+    font-size:14px;
+}
+
+.tarjeta .saludo strong{
+    color:#F8FAFC;
+}
+
+.menu-inicio{
     display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
     gap:16px;
+    margin-top:6px;
+}
+
+.tarjeta .boton-menu{
+    display:grid;
+    gap:10px;
+    padding:18px 20px;
     text-align:left;
 }
 
-.opcion-juego{
-    padding:20px;
-    border:1px solid rgba(203,213,225,.2);
-    border-radius:14px;
-    background:#0F172A;
+.boton-menu-titulo{
+    font-family:'Press Start 2P', monospace;
+    font-size:13px;
 }
 
-.opcion-juego h2{
-    color:#22C55E;
-    font-size:18px;
-    margin-bottom:8px;
+.boton-menu-texto{
+    font-size:13px;
+    font-weight:500;
+    text-transform:none;
+    letter-spacing:0;
+    opacity:.85;
 }
 
-.opcion-juego p{
-    margin:0;
+.tarjeta .boton-menu.secundario{
+    background:#334155;
+    color:#F8FAFC;
+    box-shadow:0 5px 0 #0F172A;
 }
 
-.opcion-juego button{
-    margin-top:20px;
+.tarjeta .boton-menu.secundario:hover{
+    background:#475569;
+}
+
+.tarjeta .boton-menu.secundario:active{
+    box-shadow:0 0 0 #0F172A;
 }
 
 .tarjeta-crear{
@@ -125,16 +209,48 @@ body{
 .tarjeta-crear > p{
     text-align:center;
 }
+.crear-partida{
+    width:min(760px, calc(100% - 32px));
+    padding:28px 40px;
+}
+
+.crear-partida > p{
+    margin-bottom:18px;
+}
+
+.crear-partida .formulario-partida{
+    grid-template-columns:1fr 1fr;
+    gap:18px 24px;
+}
+
+.crear-partida .formulario-partida > button,
+.crear-partida .formulario-partida > .error-autenticacion{
+    grid-column:1 / -1;
+}
+
+@media (max-width:700px){
+    .crear-partida .formulario-partida{
+        grid-template-columns:1fr;
+    }
+}
 
 .boton-volver{
     width:auto !important;
-    padding:8px 14px !important;
+    padding:10px 14px !important;
     margin-bottom:16px;
     background:#334155 !important;
+    color:#E2E8F0 !important;
+    font-size:10px !important;
+    box-shadow:0 4px 0 #0F172A !important;
 }
 
 .boton-volver:hover{
     background:#475569 !important;
+}
+
+.boton-volver:active{
+    transform:translateY(4px) !important;
+    box-shadow:none !important;
 }
 
 .formulario-partida{
@@ -219,8 +335,9 @@ body{
 
 .codigo-partida strong{
     color:#22C55E;
-    font-size:32px;
-    letter-spacing:6px;
+    font-family:'Press Start 2P', monospace;
+    font-size:24px;
+    letter-spacing:4px;
 }
 
 .lista-jugadores{
@@ -287,6 +404,7 @@ body{
     color:#94A3B8;
     font-size:13px;
 }
+
 .selector-color{
     display:flex;
     flex-wrap:wrap;
@@ -299,6 +417,13 @@ body{
     padding:0;
     border:3px solid transparent;
     border-radius:50%;
+    box-shadow:none;
+    letter-spacing:0;
+    text-transform:none;
+}
+
+.tarjeta .opcion-color:active{
+    transform:none;
 }
 
 .tarjeta .opcion-color.seleccionado{
@@ -338,14 +463,22 @@ body{
     border:1px solid rgba(203,213,225,.2);
     background:#0F172A;
     color:#CBD5E1;
+    font-family:'Poppins', sans-serif;
     font-size:14px;
     font-weight:400;
+    letter-spacing:0;
+    text-transform:none;
     text-align:left;
+    box-shadow:none;
 }
 
 .tarjeta .partida-disponible:hover{
     background:#0F172A;
     border-color:#22C55E;
+}
+
+.tarjeta .partida-disponible:active{
+    transform:none;
 }
 
 .tarjeta .partida-disponible.elegida{
@@ -370,19 +503,23 @@ body{
     flex-wrap:wrap;
     gap:12px;
 }
+
 .pantalla-juego{
     min-height:100vh;
     display:flex;
-    flex-wrap:wrap;
+    flex-wrap:nowrap;
     justify-content:center;
-    align-items:flex-start;
-    gap:24px;
-    padding:24px;
+    align-items:center;
+    gap:16px;
+    padding:16px;
+    overflow: hidden;
 }
 
 .zona-tablero{
     position:relative;
-    width:min(80vh, 100%);
+    flex: 0 1 auto;
+    width: min(700px, calc(100dvh - 32px), calc(100vw - 328px));
+    min-width: 0;
 }
 
 .tablero{
@@ -392,6 +529,7 @@ body{
     padding:1px;
     border-radius:8px;
     background:#334155;
+    width: 100%;
 }
 
 .celda{
@@ -404,14 +542,68 @@ body{
 }
 
 .celda.comida{
-    border-radius:50%;
-    background:#22C55E;
+    position: relative;
+    background: #0f172a;
+}
+
+.celda.comida::before {
+    content: "";
+    position: absolute;
+    width: 65%;
+    height: 66%;
+    left: 17.5%;
+    top: 26%;
+    border-radius: 40% 40% 50% 50%;
+    background: var(--color-alimento, #ff0000);
+    filter: drop-shadow(0 0 6px var(--color-alimento, #ff0000));
+}
+
+.celda.comida::after {
+    content: "";
+    position: absolute;
+    width: 25%;
+    height: 17%;
+    top: 13%;
+    right: 20%;
+    border-radius: 100% 0;
+    background: #b6ff00;
+    transform: rotate(-25deg);
 }
 
 .celda.veneno{
     border-radius:50%;
-    background:#A855F7;
-    box-shadow:inset 0 0 0 3px #0F172A;
+    background: radial-gradient(
+        circle at 35% 35%,
+        #edff80 0%,
+        #b6ff00 45%,
+        #4d7c0f 100%
+    );
+    box-shadow:
+    inset 0 0 0 2px #365314,
+        0 0 8px rgba(182, 255, 0, .8);
+}
+
+.celda.destello-comida {
+    position: relative;
+    z-index: 3;
+    animation: destello-comida 300ms ease-out;
+}
+
+@keyframes destello-comida {
+    0%, 100% {
+        box-shadow: inset 0 0 0 2px #fff;
+        filter: brightness(1);
+    }
+
+    35% {
+        box-shadow: inset 0 0 0 2px #fff, 0 0 14px 6px #fff;
+        filter: brightness(1.8);
+    }
+}
+
+.celda.inmovilizada {
+    outline: 1px solid #b6ff00;
+    box-shadow: 0 0 7px #b6ff00;
 }
 
 .aviso-tablero{
@@ -444,10 +636,14 @@ body{
 .panel-juego{
     width:min(280px, 100%);
     padding:24px;
-    border-radius:16px;
+    border:2px solid #334155;
+    border-radius:8px;
     background:#1E293B;
     color:#CBD5E1;
-    box-shadow:0 0 20px rgba(34,197,94,.3);
+    box-shadow:0 8px 0 #020617;
+    flex: 0 0 280px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
 }
 
 .panel-juego h1{
@@ -509,4 +705,230 @@ body{
 
 .panel-juego button:hover{
     background:#475569;
+}
+
+.celda.por-eliminar {
+    position: relative;
+    z-index: 2;
+    outline: 2px solid #fff;
+    animation: pulso-eliminacion 180ms ease-in-out infinite alternate;
+}
+
+@keyframes pulso-eliminacion {
+    from {
+        filter: brightness(1);
+        transform: scale(.85);
+    }
+    to {
+        filter: brightness(2.2);
+        transform: scale(1.15);
+        box-shadow: 0 0 8px #facc15;
+    }
+}
+
+.tarjeta-resultados{
+    width:min(680px, calc(100% - 32px));
+    text-align:left;
+}
+
+.tarjeta-resultados h1{
+    text-align:center;
+}
+
+.tarjeta .ganador-resultados{
+    margin-bottom:20px;
+    color:#F8FAFC;
+    font-size:20px;
+    text-align:center;
+}
+
+.tarjeta .ganador-resultados strong{
+    color:#22C55E;
+}
+
+.datos-resultados{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:8px;
+    margin-bottom:20px;
+    padding:14px;
+    border-radius:12px;
+    background:#0F172A;
+    color:#94A3B8;
+    font-size:14px;
+}
+
+.datos-resultados strong{
+    display:block;
+    color:#F8FAFC;
+}
+
+.tabla-contenedor{
+    overflow-x:auto;
+    margin-bottom:20px;
+}
+
+.tabla-datos{
+    width:100%;
+    border-collapse:collapse;
+    color:#CBD5E1;
+    font-size:14px;
+}
+
+.tabla-datos th,
+.tabla-datos td{
+    padding:10px 12px;
+    border-bottom:1px solid rgba(203,213,225,.15);
+    text-align:left;
+}
+
+.tabla-datos th{
+    color:#22C55E;
+    font-weight:600;
+}
+
+.tabla-datos tbody tr:first-child td{
+    color:#F8FAFC;
+    font-weight:600;
+}
+
+.jugadores-juego li{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+}
+
+.nombre-jugador-juego{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.contadores-jugador{
+    display:flex;
+    gap:12px;
+    color:#94A3B8;
+    font-size:13px;
+    font-weight:400;
+}
+
+.contadores-jugador strong{
+    color:#F8FAFC;
+}
+
+.tarjeta-ranking{
+    width:min(760px, calc(100% - 32px));
+    text-align:left;
+}
+
+.tarjeta-ranking h1,
+.tarjeta-ranking > p{
+    text-align:center;
+}
+
+.tarjeta .mi-resultado{
+    margin-bottom:6px;
+    font-size:26px;
+    font-weight:700;
+    text-align:center;
+}
+
+.tarjeta .mi-resultado.gano{
+    color:#22C55E;
+}
+
+.tarjeta .mi-resultado.empato{
+    color:#FACC15;
+}
+
+.tarjeta .mi-resultado.perdio{
+    color:#F8FAFC;
+}
+
+.medalla{
+    display:inline-grid;
+    place-items:center;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:#334155;
+    color:#F8FAFC;
+    font-size:13px;
+    font-weight:700;
+}
+
+.medalla.oro{
+    background:#FACC15;
+    color:#422006;
+}
+
+.medalla.plata{
+    background:#CBD5E1;
+    color:#1E293B;
+}
+
+.medalla.bronce{
+    background:#D97706;
+    color:#FFFBEB;
+}
+
+.tabla-datos tr.fila-mia td{
+    background:rgba(34,197,94,.12);
+}
+
+.botones-resultados{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+}
+
+.tarjeta .boton-secundario{
+    background:#334155;
+    color:#F8FAFC;
+    box-shadow:0 5px 0 #0F172A;
+}
+
+.tarjeta .boton-secundario:hover{
+    background:#475569;
+}
+
+.tarjeta .boton-secundario:active{
+    box-shadow:0 0 0 #0F172A;
+}
+
+.filtros-ranking{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    margin-bottom:16px;
+}
+
+.tarjeta .filtro{
+    width:auto;
+    padding:8px 18px;
+    border:1px solid rgba(203,213,225,.25);
+    border-radius:999px;
+    background:#0F172A;
+    color:#CBD5E1;
+    font-family:'Poppins', sans-serif;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0;
+    text-transform:none;
+    box-shadow:none;
+}
+
+.tarjeta .filtro:hover{
+    background:#1E293B;
+    border-color:#22C55E;
+}
+
+.tarjeta .filtro:active{
+    transform:none;
+}
+
+.tarjeta .filtro.activo{
+    background:#22C55E;
+    border-color:#22C55E;
+    color:#052E16;
 }

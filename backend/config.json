@@ -7,9 +7,11 @@
     "maximoJugadores": 4,
     "movimientosPorSegundo": 3,
     "celdasPerdidasPorChoque": 2,
-    "segundosInmovilPorVeneno": 3,
+    "segundosInmovilPorVeneno": 4,
     "segundosAparicionVeneno": 10,
     "segundosCambioVeneno": 8,
     "maximoVenenos": 3,
-    "colores": ["#e53935", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00"]
+    "colores": ["#ec4899", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00"],
+    "coloresAlimentos": ["#00e5ff", "#ffd6a5", "#caffbf", "#c77dff"]
+    
 }

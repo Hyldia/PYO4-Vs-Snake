@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback} from 'react'
 import Autenticacion from './pages/Autenticacion'
 import CrearPartida from './pages/CrearPartida'
 import Inicio from './pages/Inicio'
 import Juego from './pages/Juego'
+import Ranking from './pages/Ranking'
 import SalaEspera from './pages/SalaEspera'
 import { conectarSocket } from './services/socket'
 import UnirsePartida from './pages/UnirsePartida'
@@ -12,6 +13,10 @@ function App() {
   const [jugador, setJugador] = useState('')
   const [pantalla, setPantalla] = useState('inicio')
   const [partida, setPartida] = useState(null)
+  const volverASala = useCallback((partidaActualizada) => {
+    setPartida(partidaActualizada)
+    setPantalla('sala')
+  }, [])
 
   useEffect(() => {
     if (jugador) {
@@ -65,12 +70,17 @@ function App() {
         jugador={jugador}
         partida={partida}
         onVolver={() => setPantalla('inicio')}
+        onVolverSala = {volverASala}
+        onVerRanking={() => setPantalla('ranking')}
       />
     )
   }
+  if (pantalla === 'ranking') {
+    return <Ranking onVolver={() => setPantalla('inicio')} />
+  }
 
   return <Inicio jugador={jugador} onCrearPartida={() => setPantalla('crear')} 
-  onUnirse={() => setPantalla('unirse')} />
+  onUnirse={() => setPantalla('unirse')} onVerRanking={() => setPantalla('ranking')}/>
 }
 
 export default App
