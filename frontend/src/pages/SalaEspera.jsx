@@ -2,6 +2,41 @@ import { useEffect, useState } from 'react'
 import { entrarJuego, entrarSala, salirSala, salirPartida, socket } from '../services/socket'
 import { calcularSegundosRestantes, formatearTiempo } from '../utils/tiempo'
 
+
+/*
+ * Objetivo: Convertir el tipo de juego en texto
+ * Entrada: Tipo de juego de la partida
+ * Salida: "Tiempo" o "Largo"
+ * Restricciones: Ninguna
+ */
+function textoTipo(tipoJuego) {
+    return tipoJuego === 'tiempo' ? 'Tiempo' : 'Largo'
+}
+
+/*
+ * Objetivo: Obtener la meta de la partida según su tipo de juego
+ * Entrada: Partida
+ * Salida: Objeto con la etiqueta y el valor, por ejemplo { etiqueta: 'Duración', valor: '3 min' }
+ * Restricciones: En modo tiempo la duración viene en segundos
+ */
+function textoMeta(partida) {
+    if (partida.tipoJuego === 'tiempo') {
+        return { etiqueta: 'Duración', valor: `${Math.round((partida.duracionSegundos || 0) / 60)} min` }
+    }
+    return { etiqueta: 'Largo meta', valor: partida.longitudObjetivo }
+}
+
+/*
+ * Objetivo: Convertir la temática guardada en texto
+ * Entrada: Temática de la partida
+ * Salida: Nombre de la temática para mostrar
+ * Restricciones: Ninguna
+ */
+function textoTematica(tematica) {
+    return tematica === 'fruit-mix' ? 'Fruit Mix' : 'Clásica'
+}
+
+
 /*
 * Objetivo: Mostrar la sala de espera de una partida con sus cambios en tiempo real
  * Entrada: Partida inicial, función para volver al inicio y función para pasar al tablero
@@ -25,6 +60,7 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
         const intervalo = setInterval(actualizarAhora, 1000)
         return () => clearInterval(intervalo)
     }, [])
+    const meta = textoMeta(partida)
     const segundosRestantes = ahora === null ? null : calcularSegundosRestantes(partida.expiraPartida, ahora)
 
     useEffect(() => {
@@ -125,7 +161,7 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
     }
     return (
         <main className="contenedor">
-            <section className="tarjeta tarjeta-sala">
+            <section className="tarjeta tarjeta-sala sala-activa">
                 <button className="boton-volver" type="button" onClick={handleSalir}>Volver al inicio</button>
                 <h1>Sala de espera</h1>
                 <h2 className="nombre-partida">{partida.nombrePartida}</h2>
@@ -133,6 +169,12 @@ function SalaEspera({ partida: partidaInicial, onVolver, onEntrar }) {
                 {partida.avisoSala && (
                     <p role="status">{partida.avisoSala}</p>
                 )}
+
+                <div className="datos-resultados">
+                    <span>Tipo de juego <strong>{textoTipo(partida.tipoJuego)}</strong></span>
+                    <span>{meta.etiqueta} <strong>{meta.valor}</strong></span>
+                    <span>Temática <strong>{textoTematica(partida.tematica)}</strong></span>
+                </div>
 
                 <div className="codigo-partida">
                     <span>Código de la partida</span>
