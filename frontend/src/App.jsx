@@ -56,6 +56,7 @@ function App() {
     return (
       <SalaEspera
         partida={partida}
+        jugador={jugador}
         onVolver={() => setPantalla('inicio')}
         onEntrar={ (partidaEnTablero) => {
           setPartida(partidaEnTablero)
